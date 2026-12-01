@@ -24,6 +24,7 @@ type AuthMode =
   | "signup"
   | "forgot-password"
   | "forgot-password-verify"
+  | "forgot-password-reset"
   | "otp-signin"
   | "otp-signin-verify";
 
@@ -284,6 +285,9 @@ export default function AuthPage() {
         }
 
         toast.success("Verification code sent to your email!");
+        setOtp("");
+        setPassword("");
+        setConfirmPassword("");
         setCountdown(60);
         setMode("forgot-password-verify");
         setLoading(false);
@@ -296,11 +300,49 @@ export default function AuthPage() {
       }
     }
 
-    // 4. FORGOT PASSWORD: Verify OTP & Reset Password
+    // 4. FORGOT PASSWORD: Verify OTP before showing password reset step
     else if (mode === "forgot-password-verify") {
       const cleanOtp = otp.trim();
-      if (!cleanOtp) {
+      if (cleanOtp.length !== 6) {
         toast.error("Please enter the 6-digit verification code");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const verifyRes = await authClient.emailOtp.checkVerificationOtp({
+          email: cleanEmail,
+          type: "forget-password",
+          otp: cleanOtp,
+        });
+
+        if (verifyRes?.error) {
+          toast.error(
+            verifyRes.error.message || "Invalid or expired verification code"
+          );
+          setLoading(false);
+          return;
+        }
+
+        toast.success("Code verified! Enter your new password.");
+        setPassword("");
+        setConfirmPassword("");
+        setDevOtpHint(null);
+        setMode("forgot-password-reset");
+        setLoading(false);
+      } catch (err: unknown) {
+        const msg = err instanceof Error ? err.message : "Verification failed";
+        toast.error(msg);
+        setLoading(false);
+      }
+    }
+
+    // 5. FORGOT PASSWORD: Set New Password
+    else if (mode === "forgot-password-reset") {
+      const cleanOtp = otp.trim();
+      if (!cleanOtp) {
+        toast.error("Verification session expired. Please request a new code.");
+        setMode("forgot-password");
         return;
       }
       if (!password) {
@@ -482,6 +524,19 @@ export default function AuthPage() {
             </p>
           </>
         );
+      case "forgot-password-reset":
+        return (
+          <>
+            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
+              Set new <br />
+              <span className="italic text-(--lf-accent-text)">password.</span>
+            </h1>
+            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
+              Create a new password for{" "}
+              <strong className="font-normal text-(--lf-ink)">{email}</strong>
+            </p>
+          </>
+        );
       case "otp-signin":
         return (
           <>
@@ -578,7 +633,8 @@ export default function AuthPage() {
           {renderHeader()}
 
           {/* Dev OTP Helper Banner */}
-          {devOtpHint && (
+          {devOtpHint &&
+            (mode === "forgot-password-verify" || mode === "otp-signin-verify") && (
             <div className="w-full mb-4 px-3 py-2 rounded-xl bg-(--lf-surface) border border-(--lf-border) flex items-center justify-between text-xs text-(--lf-ink) shadow-xs animate-in fade-in">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-(--lf-accent-text)" />
@@ -603,7 +659,9 @@ export default function AuthPage() {
           {/* Authentication Form */}
           <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
             {/* Email Address */}
-            {mode !== "forgot-password-verify" && mode !== "otp-signin-verify" && (
+            {mode !== "forgot-password-verify" &&
+              mode !== "forgot-password-reset" &&
+              mode !== "otp-signin-verify" && (
               <div className="flex flex-col gap-1.5">
                 <label className="text-xs font-normal text-(--lf-muted)">
                   Email address
@@ -632,6 +690,8 @@ export default function AuthPage() {
                       type="button"
                       onClick={() => {
                         setMode("forgot-password");
+                        setPassword("");
+                        setConfirmPassword("");
                         setOtp("");
                         setDevOtpHint(null);
                       }}
@@ -694,8 +754,8 @@ export default function AuthPage() {
               </div>
             )}
 
-            {/* New Password & Confirm Password (Forgot Password Verify) */}
-            {mode === "forgot-password-verify" && (
+            {/* New Password & Confirm Password (Forgot Password Reset) */}
+            {mode === "forgot-password-reset" && (
               <>
                 <div className="flex flex-col gap-1.5">
                   <label className="text-xs font-normal text-(--lf-muted)">
@@ -709,6 +769,7 @@ export default function AuthPage() {
                       onChange={(e) => setPassword(e.target.value)}
                       disabled={loading}
                       required
+                      autoFocus
                       className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 pr-11 text-sm text-(--lf-ink) placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
                     />
                     <button
@@ -765,6 +826,8 @@ export default function AuthPage() {
               ) : mode === "forgot-password" ? (
                 "Send verification code"
               ) : mode === "forgot-password-verify" ? (
+                "Verify code"
+              ) : mode === "forgot-password-reset" ? (
                 "Reset password & sign in"
               ) : mode === "otp-signin" ? (
                 "Send sign-in code"
@@ -853,12 +916,15 @@ export default function AuthPage() {
             {/* Back to Sign In (for Forgot Password & OTP flows) */}
             {(mode === "forgot-password" ||
               mode === "forgot-password-verify" ||
+              mode === "forgot-password-reset" ||
               mode === "otp-signin-verify") && (
               <div className="text-center mt-1">
                 <button
                   type="button"
                   onClick={() => {
                     setMode("signin");
+                    setPassword("");
+                    setConfirmPassword("");
                     setOtp("");
                     setDevOtpHint(null);
                   }}

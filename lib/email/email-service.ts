@@ -1,4 +1,3 @@
-import { Resend } from "resend";
 import nodemailer from "nodemailer";
 
 export interface SendOtpEmailParams {
@@ -20,28 +19,52 @@ if (process.env.NODE_ENV !== "production") {
   globalForDevOtp.devOtpStore = devOtpStore;
 }
 
-function getResendClient() {
-  const key = process.env.RESEND_API_KEY?.trim();
-  if (!key) return null;
-  return new Resend(key);
+interface SmtpConfig {
+  host: string;
+  port: number;
+  secure: boolean;
+  user: string;
+  pass: string;
+  from: string;
+}
+
+function getSmtpConfig(): SmtpConfig | null {
+  const host = process.env.SMTP_HOST?.trim();
+  const user = process.env.SMTP_USER?.trim();
+  const pass = (process.env.SMTP_PASSWORD || process.env.SMTP_PASS)?.trim();
+
+  if (!host || !user || !pass) {
+    return null;
+  }
+
+  const port = Number(process.env.SMTP_PORT?.trim()) || 587;
+  const secure =
+    process.env.SMTP_SECURE?.trim() === "true" || port === 465;
+  const from = process.env.EMAIL_FROM?.trim() || `"Lazyfolio" <${user}>`;
+
+  return { host, port, secure, user, pass, from };
 }
 
 export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
   const normalizedEmail = to.trim().toLowerCase();
-  const resend = getResendClient();
+  const isDev =
+    process.env.NODE_ENV !== "production" ||
+    process.env.NEXT_PUBLIC_ENABLE_DEV_LOGIN === "true";
 
   // Save to devOtpStore for dev helper/inspection
-  devOtpStore.set(normalizedEmail, {
-    otp,
-    expiresAt: Date.now() + 5 * 60 * 1000,
-    type,
-  });
+  if (isDev) {
+    devOtpStore.set(normalizedEmail, {
+      otp,
+      expiresAt: Date.now() + 5 * 60 * 1000,
+      type,
+    });
+  }
 
   const subjectMap: Record<SendOtpEmailParams["type"], string> = {
-    "forget-password": `Reset your password - Verification Code: ${otp}`,
-    "sign-in": `Your sign-in code: ${otp}`,
-    "email-verification": `Verify your email: ${otp}`,
-    "change-email": `Confirm your email change: ${otp}`,
+    "forget-password": "Reset your Lazyfolio password",
+    "sign-in": "Your Lazyfolio sign-in code",
+    "email-verification": "Verify your Lazyfolio email address",
+    "change-email": "Confirm your Lazyfolio email change",
   };
 
   const titleMap: Record<SendOtpEmailParams["type"], string> = {
@@ -68,7 +91,8 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
     actionTextMap[type] || "Use this code to complete your verification:";
 
   // Prominently log in console for development & debugging
-  console.log(`
+  if (isDev) {
+    console.log(`
 ┌────────────────────────────────────────────────────────────┐
 │  🔐 LAZYFOLIO OTP VERIFICATION CODE                        │
 │  To:      ${normalizedEmail.padEnd(46)}│
@@ -77,6 +101,7 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
 │  Expires: 5 minutes                                        │
 └────────────────────────────────────────────────────────────┘
   `);
+  }
 
   const htmlContent = `
 <!DOCTYPE html>
@@ -116,59 +141,44 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
 </html>
   `;
 
-  // 1. Send via official Resend SDK
-  if (resend) {
-    try {
-      const fromEmail =
-        process.env.EMAIL_FROM?.trim() || "Lazyfolio <onboarding@resend.dev>";
-      const { data, error } = await resend.emails.send({
-        from: fromEmail,
-        to: [normalizedEmail],
-        subject,
-        html: htmlContent,
-      });
+  const smtp = getSmtpConfig();
 
-      if (error) {
-        console.error("[Resend Error]:", error);
-      } else {
-        console.log(`[Resend Success] Email sent to ${normalizedEmail} (ID: ${data?.id})`);
-        return;
-      }
-    } catch (err) {
-      console.error("[Resend Exception]:", err);
+  if (!smtp) {
+    const message =
+      "[SMTP Error]: SMTP is not configured (set SMTP_HOST, SMTP_USER, and SMTP_PASS).";
+    console.error(message);
+    if (!isDev) {
+      throw new Error("Email delivery service is not configured.");
     }
+    return;
   }
 
-  // 2. Fallback: SMTP if configured
-  const smtpHost = process.env.SMTP_HOST;
-  const smtpUser = process.env.SMTP_USER;
-  const smtpPass = process.env.SMTP_PASSWORD || process.env.SMTP_PASS;
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtp.host,
+      port: smtp.port,
+      secure: smtp.secure,
+      auth: {
+        user: smtp.user,
+        pass: smtp.pass,
+      },
+    });
 
-  if (smtpHost && smtpUser && smtpPass) {
-    try {
-      const transporter = nodemailer.createTransport({
-        host: smtpHost,
-        port: Number(process.env.SMTP_PORT) || 587,
-        secure:
-          process.env.SMTP_SECURE === "true" ||
-          Number(process.env.SMTP_PORT) === 465,
-        auth: {
-          user: smtpUser,
-          pass: smtpPass,
-        },
-      });
+    const textContent = `${title}\n\n${actionText}\n\n${otp}\n\nThis code expires in 5 minutes. If you did not make this request, you can safely ignore this email.\n\nLazyfolio`;
 
-      await transporter.sendMail({
-        from: process.env.EMAIL_FROM || `"Lazyfolio" <${smtpUser}>`,
-        to: normalizedEmail,
-        subject,
-        html: htmlContent,
-      });
+    await transporter.sendMail({
+      from: smtp.from,
+      to: normalizedEmail,
+      subject,
+      text: textContent,
+      html: htmlContent,
+    });
 
-      console.log(`[SMTP Success] Email sent to ${normalizedEmail}`);
-      return;
-    } catch (err) {
-      console.error("[SMTP Error]:", err);
+    console.log(`[SMTP Success] Email sent to ${normalizedEmail}`);
+  } catch (err) {
+    console.error("[SMTP Error]:", err);
+    if (!isDev) {
+      throw new Error("Failed to send verification email.");
     }
   }
 }
