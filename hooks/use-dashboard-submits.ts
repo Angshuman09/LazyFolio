@@ -7,7 +7,7 @@ import { useCreateProjects } from "@/hooks/projects";
 import { useCreateSkills } from "@/hooks/skills";
 import { useCreateBlogs } from "@/hooks/blogs";
 import { useUpdateUserProfile } from "@/hooks/profile";
-import { detectType } from "@/lib/utils/links";
+import { detectType, normalizeLinkUrl } from "@/lib/utils/links";
 import { clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import {
   isBlankExperience,
@@ -164,13 +164,16 @@ export function useDashboardSubmits({
     setIsSaving(true);
     const toastId = toast.loading("Saving links...");
     const formattedLinks = (data.links || [])
-      .map((link) => ({
-        id: link.id,
-        label: link.label?.trim() || "",
-        url: link.url?.trim() || "",
-        type: detectType(link.url || ""),
-        isenable: link.isenable ?? true,
-      }))
+      .map((link) => {
+        const normalizedUrl = normalizeLinkUrl(link.url || "");
+        return {
+          id: link.id,
+          label: link.label?.trim() || "",
+          url: normalizedUrl,
+          type: detectType(normalizedUrl),
+          isenable: link.isenable ?? true,
+        };
+      })
       .filter((link) => !isBlankLink(link));
 
     for (const link of formattedLinks) {

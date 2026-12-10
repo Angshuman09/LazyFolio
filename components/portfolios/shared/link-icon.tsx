@@ -4,8 +4,8 @@ import {
   Code2,
   FileText,
   Github,
-  Globe,
   Instagram,
+  Link2,
   Linkedin,
   Mail,
   Phone,
@@ -105,5 +105,5 @@ export function getLinkIcon(
     return <FileText {...iconProps} />;
   }
 
-  return <Globe {...iconProps} />;
+  return <Link2 {...iconProps} />;
 }

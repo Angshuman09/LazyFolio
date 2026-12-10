@@ -155,6 +155,7 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
                 getValues={getValues}
                 reset={reset}
                 profile={profile}
+                allLinks={watchedLinks}
               />
             </SortableItem>
           ))}

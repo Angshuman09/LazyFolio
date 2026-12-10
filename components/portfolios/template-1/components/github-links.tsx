@@ -1,4 +1,4 @@
-import { BookOpen, Code2, FileText, Github, Globe, Instagram, Linkedin, Mail, Phone, Youtube } from "lucide-react";
+import { BookOpen, Code2, FileText, Github, Instagram, Link2, Linkedin, Mail, Phone, Youtube } from "lucide-react";
 import { ReactNode } from "react";
 import { getDomain } from "../../shared/utils";
 
@@ -80,5 +80,5 @@ export function getLinkIcon(label: string, href: string): ReactNode {
       return <FileText {...iconProps} />;
     }
   
-    return <Globe {...iconProps} />;
+    return <Link2 {...iconProps} />;
   }
