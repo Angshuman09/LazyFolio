@@ -1,6 +1,6 @@
 import Link from "next/link";
-import Image from "next/image";
 import { ArrowLeft, Calendar, BookOpen } from "lucide-react";
+import HydratedImage from "@/components/portfolios/shared/hydrated-image";
 import { getPortfolioUrl, getMainSiteUrl } from "@/lib/utils/public-url";
 import type { BlogArticleStyle, BlogPageProps } from "../shared/types";
 
@@ -52,30 +52,27 @@ export function Template8Blog({ profile, blog }: BlogPageProps) {
             <span className="hidden text-[13px] text-[#73757e] sm:inline">
               {profile.name}
             </span>
-            {profile.avatar ? (
-              <div className="h-8 w-8 overflow-hidden rounded-[10px] border border-[#dedfe3] bg-[#f7f8f8]">
-                <Image
-                  src={profile.avatar}
-                  alt={profile.name || "Author"}
-                  width={64}
-                  height={64}
-                  unoptimized
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ) : (
-              <div
-                className="flex h-8 w-8 items-center justify-center rounded-[10px] border border-[#dedfe3] font-sans-body text-[12px] tracking-[-0.06em] text-[#12232c]"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(circle, #d2d7d9 1px, transparent 1.15px)",
-                  backgroundSize: "7px 7px",
-                }}
-                aria-hidden="true"
-              >
-                {profile.name?.[0] || "U"}
-              </div>
-            )}
+            {/* Fixed-size slot rendered unconditionally: only HydratedImage
+                (null until mounted) looks at avatar, so the SSR markup cannot
+                diverge from the first client render. */}
+            <div
+              className="relative flex h-8 w-8 items-center justify-center overflow-hidden rounded-[10px] border border-[#dedfe3] bg-[#f7f8f8] font-sans-body text-[12px] tracking-[-0.06em] text-[#12232c]"
+              style={{
+                backgroundImage:
+                  "radial-gradient(circle, #d2d7d9 1px, transparent 1.15px)",
+                backgroundSize: "7px 7px",
+              }}
+            >
+              <span aria-hidden="true">{profile.name?.[0] || "U"}</span>
+              <HydratedImage
+                src={profile.avatar}
+                alt={profile.name || "Author"}
+                width={64}
+                height={64}
+                unoptimized
+                className="absolute inset-0 h-full w-full object-cover"
+              />
+            </div>
           </Link>
         </div>
       </header>

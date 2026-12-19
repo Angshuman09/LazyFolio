@@ -32,7 +32,13 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
     return (series || []).map((point) => {
       const d = new Date(point.date);
       const formatted = !isNaN(d.getTime())
-        ? d.toLocaleDateString("en", { month: "short", day: "numeric" })
+        ? d.toLocaleDateString("en", {
+            month: "short",
+            day: "numeric",
+            // Server renders in UTC, the browser locally — pin the zone so the
+            // SSR text and the hydrated text always agree.
+            timeZone: "UTC",
+          })
         : point.date;
 
       return {
@@ -134,7 +140,12 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
               axisLine={false}
               tickLine={false}
               tickFormatter={(value) =>
-                new Date(value).toLocaleDateString("en", { month: "short", day: "numeric" })
+                new Date(value).toLocaleDateString("en", {
+                  month: "short",
+                  day: "numeric",
+                  // Recharts ticks are rendered during SSR too — pin the zone.
+                  timeZone: "UTC",
+                })
               }
             />
             <YAxis
@@ -153,7 +164,12 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
                 color: "var(--lf-ink)",
               }}
               labelFormatter={(value) =>
-                new Date(value).toLocaleDateString("en", { month: "short", day: "numeric" })
+                new Date(value).toLocaleDateString("en", {
+                  month: "short",
+                  day: "numeric",
+                  // Recharts ticks are rendered during SSR too — pin the zone.
+                  timeZone: "UTC",
+                })
               }
             />
             <Area

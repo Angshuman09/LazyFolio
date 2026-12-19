@@ -49,7 +49,10 @@ const Footer = () => {
         </div>
 
         <div className="max-w-7xl mx-auto mt-10 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          <p className="text-[0.72rem] text-(--lf-sub)">
+          {/* suppressHydrationWarning: the year is computed from the clock, so
+              a render straddling midnight on Dec 31 would disagree with the
+              browser's fresh `getFullYear()`. */}
+          <p className="text-[0.72rem] text-(--lf-sub)" suppressHydrationWarning>
             © {new Date().getFullYear()} Lazyfolio. All rights reserved.
           </p>
           <p className="text-[0.72rem] text-(--lf-sub) flex justify-center items-center gap-3">

@@ -79,6 +79,9 @@ export default async function PublicBlogPage(props: PageProps) {
     year: "numeric",
     month: "long",
     day: "numeric",
+    // Server renders in UTC, the visitor's browser in its own zone — without
+    // this the day can differ by one and React fails to hydrate the text.
+    timeZone: "UTC",
   });
 
   const wordCount = blog.content ? getWordCount(blog.content) : 0;

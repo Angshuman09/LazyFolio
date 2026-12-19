@@ -36,6 +36,8 @@ export function DatePicker({ value, onChange, placeholder = "Pick a date", class
       year: "numeric",
       month: "short",
       day: "numeric",
+      // Keep SSR text (UTC) identical to the browser's render (local zone).
+      timeZone: "UTC",
     });
   };
 

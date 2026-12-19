@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import HydratedImage from "@/components/portfolios/shared/hydrated-image";
 import { ArrowLeft, Calendar, BookOpen } from "lucide-react";
 import { getPortfolioUrl, getMainSiteUrl } from "@/lib/utils/public-url";
 import type { BlogArticleStyle, BlogPageProps } from "../shared/types";
@@ -43,24 +43,22 @@ export function Template10Blog({ profile, blog }: BlogPageProps) {
             href={portfolioUrl}
             className="flex items-center gap-2 transition-opacity hover:opacity-80"
           >
-            {profile.avatar ? (
-              <Image
+            {/* Fixed-size slot rendered unconditionally: only HydratedImage
+                (null until mounted) reads avatar, so the SSR markup cannot
+                diverge from the first client render. */}
+            <div
+              className="relative flex h-[26px] w-[26px] items-center justify-center overflow-hidden rounded-full bg-[#F5EFE8] text-[10px] font-bold text-[#9CA3AF]"
+              style={{ border: "2px solid #F0EBE5" }}
+            >
+              <span aria-hidden="true">{profile.name?.[0] || "U"}</span>
+              <HydratedImage
                 src={profile.avatar}
                 alt={profile.name || "Author"}
-                width={26}
-                height={26}
+                fill
                 unoptimized
-                className="h-[26px] w-[26px] rounded-full object-cover"
-                style={{ border: "2px solid #F0EBE5" }}
+                className="object-cover"
               />
-            ) : (
-              <div
-                className="flex h-[26px] w-[26px] items-center justify-center rounded-full bg-[#F5EFE8] text-[10px] font-bold text-[#9CA3AF]"
-                style={{ border: "2px solid #F0EBE5" }}
-              >
-                {profile.name?.[0] || "U"}
-              </div>
-            )}
+            </div>
             <span className="font-serif-display text-[14px] tracking-wide text-[#333333]">
               {profile.name}
             </span>

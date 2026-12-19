@@ -6,7 +6,7 @@
  * The text itself is rendered transparent (it only lays out the box), while an
  * SVG <clipPath> built from the very same glyphs clips an absolutely positioned
  * fill layer. Anything you pass as `children` becomes that fill — an image, a
- * video, or, as we use it in the footer, the <CloudShader /> canvas.
+ * video, or, as we use it in the footer, a fading gradient.
  *
  * The entrance reveal is driven by CSS transitions instead of gsap so we do not
  * have to ship another animation runtime.

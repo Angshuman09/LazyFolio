@@ -160,9 +160,13 @@ export function formatDate(value: DateLike): string {
   if (value instanceof Date || typeof value === "string") {
     const parsed = value instanceof Date ? value : new Date(value);
     if (!Number.isNaN(parsed.getTime())) {
+      // `timeZone: "UTC"` is required: the server always formats in UTC while
+      // the browser formats in the visitor's zone, which flips the day/month
+      // for midnight-anchored dates and desyncs the SSR text from hydration.
       return parsed.toLocaleDateString("en", {
         month: "short",
         year: "numeric",
+        timeZone: "UTC",
       });
     }
   }

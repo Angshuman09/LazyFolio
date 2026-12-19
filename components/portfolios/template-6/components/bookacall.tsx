@@ -1,5 +1,5 @@
 import { ArrowRight } from "lucide-react"
-import Image from "next/image"
+import HydratedImage from "../../shared/hydrated-image"
 import Link from "next/link"
 import { Divider } from "./utils"
 import { shouldOpenInNewTab } from "../../shared/utils"
@@ -17,17 +17,22 @@ const BookACall = ({avatar, name, bookCallLink}:{avatar: string, name: string, b
                   rel="noopener noreferrer"
                   className="flex items-center gap-4 rounded-2xl bg-[#1A3D2B] px-6 py-5 no-underline text-[#FDF6EC] transition-colors duration-150 hover:bg-[#C4622D]"
                 >
-                  {avatar ? (
-                    <Image
+                  {/* Fixed-size slot rendered unconditionally: both layers are
+                      static markup — only HydratedImage (null until mounted)
+                      reads avatar, so SSR HTML can't diverge from hydration. */}
+                  <div className="relative block h-11.5 w-11.5 shrink-0 overflow-hidden rounded-[10px]">
+                    <span
+                      aria-hidden="true"
+                      className="absolute inset-0 block rounded-[10px] border-2 border-[rgba(253,246,236,0.2)]"
+                    />
+                    <HydratedImage
                       src={avatar}
                       alt={name || "Avatar"}
-                      width={46} height={46}
+                      fill
                       unoptimized
-                      className="rounded-[10px] border-2 border-[rgba(196,98,45,0.55)] object-cover shrink-0"
+                      className="rounded-[10px] border-2 border-[rgba(196,98,45,0.55)] object-cover"
                     />
-                  ) : (
-                    <span className="w-11.5 h-11.5 rounded-[10px] shrink-0 border-2 border-[rgba(253,246,236,0.2)] block" />
-                  )}
+                  </div>
                   <span className="flex-1 min-w-0">
                     <span className="block text-sm font-bold text-[#FDF6EC]">
                       Let&apos;s talk

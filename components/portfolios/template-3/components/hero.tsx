@@ -1,4 +1,4 @@
-import Image from "next/image";
+import HydratedImage from "../../shared/hydrated-image";
 import Link from "next/link";
 import { ProfileData } from "../../shared/types";
 import { textValue, shouldOpenInNewTab } from "../../shared/utils";
@@ -101,9 +101,13 @@ export default function Hero({
     <header className="mb-12">
       {/* PFP & Handle / Name arranged horizontally */}
       <div className="flex items-center gap-4 sm:gap-5">
-        {avatar ? (
-          <div className="relative w-14 h-14 sm:w-16 sm:h-16 rounded-xl overflow-hidden border border-neutral-800 ring-1 ring-white/10 shrink-0 bg-neutral-900 shadow-sm">
-            <Image
+        {/* Fixed-size slot: the wrapper markup never depends on `avatar`, only
+            HydratedImage (null until mounted) reads it — so a cached page
+            snapshot can't disagree with the client at hydration time. */}
+        {rawName && (
+          <div className="relative flex w-14 h-14 sm:w-16 sm:h-16 items-center justify-center overflow-hidden rounded-xl border border-neutral-800 ring-1 ring-white/10 shrink-0 bg-neutral-900 text-neutral-300 font-mono text-base shadow-sm">
+            <span aria-hidden="true">{rawName.charAt(0).toUpperCase()}</span>
+            <HydratedImage
               src={avatar}
               alt={rawName || "Profile avatar"}
               fill
@@ -111,11 +115,7 @@ export default function Hero({
               className="object-cover"
             />
           </div>
-        ) : rawName ? (
-          <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-xl border border-neutral-800 ring-1 ring-white/10 bg-neutral-900 flex items-center justify-center text-neutral-300 font-mono text-base shrink-0 shadow-sm">
-            {rawName.charAt(0).toUpperCase()}
-          </div>
-        ) : null}
+        )}
 
         <div className="flex flex-col justify-center min-w-0">
           {heading && (

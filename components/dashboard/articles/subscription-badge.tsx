@@ -12,10 +12,13 @@ export function SubscriptionBadge({ subscription, planLabel }: Props) {
   const portalMutation = useOpenCustomerPortal();
 
   const formattedRenewal = subscription?.currentPeriodEnd
-    ? new Date(subscription.currentPeriodEnd).toLocaleDateString(undefined, {
+    ? new Date(subscription.currentPeriodEnd).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
         year: "numeric",
+        // Explicit locale + zone: `undefined` follows the browser's locale and
+        // the server's default zone, both of which desync SSR from hydration.
+        timeZone: "UTC",
       })
     : null;
 

@@ -1,4 +1,4 @@
-import Image from "next/image"
+import HydratedImage from "../../shared/hydrated-image"
 import { Divider } from "../../shared/components/divider"
 import { shouldOpenInNewTab } from "../../shared/utils"
 import Link from "next/link"
@@ -21,18 +21,21 @@ const BookACall = ({bookCallLink, config, avatar, name, iconStrokeWidth}: {bookC
                   rel="noopener noreferrer"
                   className={config.footerCtaClass}
                 >
-                  {avatar ? (
-                    <Image
+                  {/* Fixed-size slot: the container (size/border from
+                      footerAvatarClass) is static markup — only HydratedImage
+                      (null until mounted) reads avatar, keeping the SSR HTML
+                      byte-identical to the first client render. */}
+                  <span
+                    className={`relative overflow-hidden ${config.footerAvatarClass}`}
+                  >
+                    <HydratedImage
                       src={avatar}
                       alt={name || "Profile avatar"}
-                      width={44}
-                      height={44}
+                      fill
                       unoptimized
-                      className={config.footerAvatarClass}
+                      className="object-cover"
                     />
-                  ) : (
-                    <span className={config.footerAvatarClass} />
-                  )}
+                  </span>
                   <span className="min-w-0 flex-1">
                     <span className={config.footerCtaTitleClass}>
                       Let&apos;s talk

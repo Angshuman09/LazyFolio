@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import HydratedImage from "../../shared/hydrated-image";
 import { shouldOpenInNewTab } from "../../shared/utils";
 import { ArrowRight, Calendar } from "lucide-react";
 
@@ -24,21 +24,21 @@ export default function BookACall({
         rel="noopener noreferrer"
         className="group flex items-center gap-4 p-5 rounded-xl border border-neutral-800 bg-neutral-900/40 hover:bg-neutral-900/80 hover:border-neutral-700 transition-all duration-150"
       >
-        {avatar ? (
-          <div className="relative w-10 h-10 rounded-full overflow-hidden shrink-0 border border-neutral-700">
-            <Image
-              src={avatar}
-              alt={name || "Profile avatar"}
-              fill
-              unoptimized
-              className="object-cover"
-            />
-          </div>
-        ) : (
-          <div className="w-10 h-10 rounded-full bg-neutral-800 flex items-center justify-center shrink-0 text-neutral-400 border border-neutral-700">
+        {/* Fixed-size slot rendered unconditionally: only HydratedImage
+            (null until mounted) reads avatar, so the SSR markup cannot
+            diverge from the first client render. */}
+        <div className="relative flex w-10 h-10 items-center justify-center overflow-hidden shrink-0 rounded-full border border-neutral-700 bg-neutral-800 text-neutral-400">
+          <span aria-hidden="true">
             <Calendar size={16} />
-          </div>
-        )}
+          </span>
+          <HydratedImage
+            src={avatar}
+            alt={name || "Profile avatar"}
+            fill
+            unoptimized
+            className="object-cover"
+          />
+        </div>
         <div className="flex-1 min-w-0">
           <p className="text-[14px] font-normal text-neutral-100">
             Let&apos;s build together

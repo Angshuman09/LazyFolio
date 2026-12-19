@@ -1,5 +1,5 @@
 import Link from "next/link";
-import Image from "next/image";
+import HydratedImage from "@/components/portfolios/shared/hydrated-image";
 import { ArrowLeft, Calendar, BookOpen } from "lucide-react";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
 import type { BlogArticleStyle, BlogPageProps } from "../shared/types";
@@ -33,20 +33,18 @@ export function Template5Blog({ profile, blog }: BlogPageProps) {
         </Link>
 
         <Link href={portfolioUrl} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-          {profile.avatar ? (
-            <div className="relative w-6 h-6 rounded-md overflow-hidden border border-[#2ddf7f]/40">
-              <Image
-                src={profile.avatar}
-                alt={profile.name || "Author"}
-                fill
-                className="object-cover"
-              />
-            </div>
-          ) : (
-            <div className="w-6 h-6 rounded-md bg-[#0a1a13] flex items-center justify-center text-[10px] font-bold text-[#86efac]">
-              {profile.name?.[0] || "U"}
-            </div>
-          )}
+          {/* Fixed-size slot rendered unconditionally: only HydratedImage
+              (null until mounted) reads avatar, so the SSR markup cannot
+              diverge from the first client render. */}
+          <div className="relative flex w-6 h-6 items-center justify-center overflow-hidden rounded-md border border-[#2ddf7f]/40 bg-[#0a1a13] text-[10px] font-bold text-[#86efac]">
+            <span aria-hidden="true">{profile.name?.[0] || "U"}</span>
+            <HydratedImage
+              src={profile.avatar}
+              alt={profile.name || "Author"}
+              fill
+              className="object-cover"
+            />
+          </div>
           <span className="text-xs font-medium text-[#eafff2]">{profile.name}</span>
         </Link>
       </nav>
