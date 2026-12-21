@@ -41,6 +41,7 @@
     "@visx/shape": "^4.0.0",
     "@visx/zoom": "^4.0.0",
     "better-auth": "^1.5.6",
+    "botid": "^1.5.17",
     "class-variance-authority": "^0.7.1",
     "cloudinary": "^2.9.0",
     "clsx": "^2.1.1",

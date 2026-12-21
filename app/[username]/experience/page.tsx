@@ -7,6 +7,8 @@ import {
   type UsernamePageProps,
 } from "../_data/get-profile";
 
+export const revalidate = 60;
+
 export async function generateMetadata(props: UsernamePageProps): Promise<Metadata> {
   const params = await props.params;
   const username = params?.username;

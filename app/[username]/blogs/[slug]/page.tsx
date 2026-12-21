@@ -9,6 +9,8 @@ import { highlightCodeBlocks } from "@/lib/utils/highlight-code";
 import { cacheLife, cacheTag } from "next/cache";
 import { BlogRenderer } from "@/components/portfolios/blog-renderer";
 
+export const revalidate = 300;
+
 async function getBlogProfile(username: string) {
   "use cache";
   cacheLife("hours");

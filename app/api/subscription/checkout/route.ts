@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkBotId } from "botid/server";
 import { verifySession } from "@/lib/auth/auth-api";
 import { prisma } from "@/lib/prisma";
 import {
@@ -13,6 +14,11 @@ import { getRequestOrigin } from "@/lib/utils/public-url";
 const articlePlans = new Set<ArticlePlan>(["monthly", "yearly", "lifetime"]);
 
 export async function POST(req: NextRequest) {
+  const verification = await checkBotId();
+  if (verification.isBot) {
+    return apiError("Access denied. Automated traffic detected.", 403);
+  }
+
   const { errorResponse, session } = await verifySession();
   if (errorResponse || !session) return errorResponse;
 
