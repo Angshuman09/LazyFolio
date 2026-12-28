@@ -5,52 +5,51 @@ import { generateSlug } from "@/lib/utils/blogs";
 import { getPortfolioBlogPath } from "@/lib/utils/public-url";
 import { handleApiError } from "@/lib/errors/api";
 import { revalidateProfile } from "@/lib/cache/revalidate";
-import { FREE_ARTICLE_LIMIT } from "@/lib/constants/plans";
-import { isSubscriptionActive } from "@/lib/subscription";
+import {
+  extractPlainText,
+  isArticleContentEmpty,
+} from "@/lib/utils/tiptap-content";
 
 export async function POST(req: Request) {
-  const { errorResponse, session, profile } = await verifySessionAndProfile();
+  const { errorResponse, profile } = await verifySessionAndProfile();
   if (errorResponse) return errorResponse;
 
   try {
-    const subscription = await prisma.subscription.findUnique({
-      where: { userId: session!.user.id },
-    });
-    const hasActiveSub = isSubscriptionActive(subscription);
+    const body = await req.json().catch(() => ({}));
+    const rawTitle = typeof body.title === "string" ? body.title.trim() : "";
+    const content = typeof body.content === "string" ? body.content : "";
+    const isPublished = Boolean(body.isPublished);
 
-    const existingInternalCount = await prisma.blog.count({
-      where: { profileId: profile!.id, type: "INTERNAL" },
-    });
-
-    if (!hasActiveSub && existingInternalCount >= FREE_ARTICLE_LIMIT) {
+    if (!isPublished && !rawTitle && isArticleContentEmpty(content)) {
       return NextResponse.json(
-        {
-          error: `Free accounts are limited to ${FREE_ARTICLE_LIMIT} articles. Upgrade to create unlimited articles.`,
-        },
-        { status: 403 },
+        { error: "Cannot create a blank article." },
+        { status: 400 },
       );
     }
 
-    const body = await req.json().catch(() => ({}));
-    const rawTitle = typeof body.title === "string" ? body.title.trim() : "";
     const title = rawTitle || "Untitled";
     const slug = generateSlug(title);
     const blogLink = getPortfolioBlogPath(slug);
+    const description = content ? extractPlainText(content) || null : null;
 
-    // New articles are appended at the end of the list.
-    const order = existingInternalCount;
+    // Append after the highest existing order so deletions don't collide.
+    const last = await prisma.blog.aggregate({
+      where: { profileId: profile!.id, type: "INTERNAL" },
+      _max: { order: true },
+    });
+    const order = (last._max.order ?? -1) + 1;
 
     const blog = await prisma.blog.create({
       data: {
         profileId: profile!.id,
         type: "INTERNAL",
         title: rawTitle,
-        content: typeof body.content === "string" ? body.content : "",
-        isPublished: Boolean(body.isPublished),
+        content,
+        isPublished,
         isEnabled: true,
         slug,
         blogLink,
-        description: null,
+        description,
         order,
       },
       select: {
@@ -63,10 +62,16 @@ export async function POST(req: Request) {
         isEnabled: true,
         type: true,
         blogLink: true,
+        order: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
 
-    revalidateProfile(profile!.username);
+    // Only invalidate public portfolio caches when publishing a live article.
+    if (blog.isPublished) {
+      revalidateProfile(profile!.username);
+    }
 
     return NextResponse.json({ blog }, { status: 201 });
   } catch (error) {

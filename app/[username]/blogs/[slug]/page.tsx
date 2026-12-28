@@ -10,6 +10,7 @@ import { highlightCodeBlocks } from "@/lib/utils/highlight-code";
 import { cacheLife, cacheTag } from "next/cache";
 import { BlogRenderer } from "@/components/portfolios/blog-renderer";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import { SITE_OG_IMAGE, getSiteUrl, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 300;
@@ -56,7 +57,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const authorName = profile.name || username;
   const description = blog.description || `Read "${blog.title}" by ${authorName} on Lazyfolio.`;
   const canonicalUrl = getPortfolioUrl(username, `/blogs/${slug}`, getSiteUrl());
-  const ogImage = profile.banner || SITE_OG_IMAGE;
+  const ogImage = ensureHttpsCloudinaryUrl(profile.banner) || SITE_OG_IMAGE;
 
   return {
     title: `${blog.title} | ${authorName}`,
@@ -169,7 +170,7 @@ export default async function PublicBlogPage(props: PageProps) {
         themeId={profile.themeId}
         profile={{
           name: profile.name,
-          avatar: profile.avatar,
+          avatar: ensureHttpsCloudinaryUrl(profile.avatar),
           username: profile.username,
         }}
         blog={{

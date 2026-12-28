@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   useFieldArray,
@@ -155,38 +155,25 @@ export default function BlogsForm({
   }, [draftSection, isBlogsDirty, profile?.id, watchedBlogs, isArticleMode]);
 
   useEffect(() => {
+    if (isArticleMode) {
+      router.prefetch("/new-story");
+    }
     if (isArticleMode && profile?.id) {
       void queryClient.invalidateQueries({ queryKey: ["profile"] });
     }
-  }, [isArticleMode, profile?.id, queryClient]);
-
-  const [isCreatingArticle, setIsCreatingArticle] = useState(false);
+  }, [isArticleMode, profile?.id, queryClient, router]);
 
   const handleOpenEditor = (idx: number) => {
     const blog = getValues(`blogs.${idx}`);
     if (blog?.id) {
-      router.push(`/dashboard/articles/${blog.id}`);
+      router.push(`/p/${blog.id}/edit`);
     } else {
       toast.error("Save the article first to open the editor.");
     }
   };
 
-  const handleAddArticle = async () => {
-    if (isCreatingArticle) return;
-    setIsCreatingArticle(true);
-    try {
-      const res = await fetch("/api/dashboard/blogs/create", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ title: "", content: "" }),
-      });
-      if (!res.ok) throw new Error("Failed to create article");
-      const data = (await res.json()) as { blog: { id: string } };
-      router.push(`/dashboard/articles/${data.blog.id}`);
-    } catch {
-      toast.error("Could not create article. Please try again.");
-      setIsCreatingArticle(false);
-    }
+  const handleAddArticle = () => {
+    router.push("/new-story");
   };
 
   void isSubscribed;
@@ -250,11 +237,11 @@ export default function BlogsForm({
 
         <AddItemPanel
           title={isArticleMode ? "Add an article" : "Add a blog link"}
-          buttonLabel={isArticleMode ? (isCreatingArticle ? "Creating…" : "Write Something") : "Add blog link"}
-          disabled={(typeof maxItems === "number" && fields.length >= maxItems) || isCreatingArticle}
+          buttonLabel={isArticleMode ? "Write" : "Add blog link"}
+          disabled={typeof maxItems === "number" && fields.length >= maxItems}
           onClick={() => {
             if (isArticleMode) {
-              void handleAddArticle();
+              handleAddArticle();
             } else {
               append({
                 type: mode,

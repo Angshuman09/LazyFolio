@@ -124,7 +124,10 @@ export async function POST(req: NextRequest) {
       Readable.from(buffer).pipe(uploadStream);
     });
 
-    return Response.json({ url: result.url, publicId: result.public_id });
+    return Response.json({
+      url: result.secure_url || result.url,
+      publicId: result.public_id,
+    });
   } catch (error) {
     return handleApiError(error, "upload/create");
   }

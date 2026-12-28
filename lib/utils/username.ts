@@ -10,6 +10,8 @@ export const RESERVED_USERNAMES = new Set([
   "app",
   "auth",
   "dashboard",
+  "new-story",
+  "p",
   "pricing",
   "privacy",
   "stats",

@@ -116,6 +116,23 @@ export function extractPlainText(
     .slice(0, maxLength);
 }
 
+/** Returns true when serialized editor content has no text and no images. */
+export function isArticleContentEmpty(
+  content: string | null | undefined,
+): boolean {
+  if (!content) return true;
+  const trimmed = content.trim();
+  if (!trimmed) return true;
+  if (!isTiptapJson(trimmed)) return false;
+  try {
+    const json = JSON.parse(trimmed) as TiptapNode;
+    if (extractImagesFromTiptapJson(json).length > 0) return false;
+    return extractTextFromTiptapNode(json).trim().length === 0;
+  } catch {
+    return false;
+  }
+}
+
 /** Word count that handles both Tiptap JSON and legacy Markdown content. */
 export function getWordCount(content: string | null | undefined): number {
   if (!content) return 0;

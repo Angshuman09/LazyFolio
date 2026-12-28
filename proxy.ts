@@ -9,6 +9,8 @@ const RESERVED_PATHS = new Set([
   "api",
   "auth",
   "dashboard",
+  "new-story",
+  "p",
   "privacy",
   "stats",
   "templates",
@@ -21,6 +23,8 @@ const RESERVED_PATHS = new Set([
 const RESERVED_PAGE_PATHS = new Set([
   "auth",
   "dashboard",
+  "new-story",
+  "p",
   "privacy",
   "templates",
   "terms",
@@ -140,7 +144,13 @@ export async function proxy(request: NextRequest) {
   const subdomain = getSubdomain(hostname, rootHostname);
   const firstSegment = getFirstPathSegment(pathname);
 
-  const isDashboardRoute = pathname.startsWith("/dashboard") || pathname.startsWith("/api/dashboard");
+  const isDashboardRoute =
+    pathname.startsWith("/dashboard") ||
+    pathname.startsWith("/api/dashboard") ||
+    pathname === "/new-story" ||
+    pathname.startsWith("/new-story/") ||
+    pathname === "/p" ||
+    pathname.startsWith("/p/");
 
   // Redirect legacy /pricing visits to home
   if (pathname === "/pricing" || pathname.startsWith("/pricing/") || subdomain === "pricing") {

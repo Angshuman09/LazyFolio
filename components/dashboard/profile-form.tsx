@@ -23,6 +23,7 @@ import {
   AlertCircle,
 } from "lucide-react";
 import { getPortfolioDomainSuffix } from "@/lib/utils/public-url";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import { isReservedUsername } from "@/lib/utils/username";
 
 function FieldError({ message }: { message?: string }) {
@@ -251,8 +252,12 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
     }
   };
 
-  const currentBanner = removeBanner ? null : (bannerPreview || profile?.banner);
-  const currentAvatar = removeAvatar ? null : (avatarPreview || profile?.avatar);
+  const currentBanner = removeBanner
+    ? null
+    : (bannerPreview || ensureHttpsCloudinaryUrl(profile?.banner));
+  const currentAvatar = removeAvatar
+    ? null
+    : (avatarPreview || ensureHttpsCloudinaryUrl(profile?.avatar));
 
   const hasPendingImages = !!(avatarFile || bannerFile || removeAvatar || removeBanner);
   const showSaveButton = hasPendingImages || imageLoading;

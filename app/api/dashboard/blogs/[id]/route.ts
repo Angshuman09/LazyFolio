@@ -7,7 +7,10 @@ import { revalidateProfile } from "@/lib/cache/revalidate";
 import { handleApiError } from "@/lib/errors/api";
 import { generateSlug } from "@/lib/utils/blogs";
 import { getPortfolioBlogPath } from "@/lib/utils/public-url";
-import { extractPlainText } from "@/lib/utils/tiptap-content";
+import {
+  extractPlainText,
+  isArticleContentEmpty,
+} from "@/lib/utils/tiptap-content";
 
 export async function GET(
   _request: NextRequest,
@@ -66,7 +69,7 @@ export async function PATCH(
 
     const existing = await prisma.blog.findFirst({
       where: { id, profileId: profile!.id },
-      select: { id: true, slug: true, title: true },
+      select: { id: true, slug: true, title: true, isPublished: true },
     });
 
     if (!existing) {
@@ -87,10 +90,8 @@ export async function PATCH(
     const isContentOnlySave = body.isPublished === undefined;
     if (isContentOnlySave) {
       const titleEmpty = body.title !== undefined && body.title.trim() === "";
-      const EMPTY_TIPTAP = ['{"type":"doc","content":[{"type":"paragraph"}]}', '{"type":"doc","content":[]}'];
       const contentEmpty =
-        body.content !== undefined &&
-        (body.content.trim() === "" || EMPTY_TIPTAP.includes(body.content.trim()));
+        body.content !== undefined && isArticleContentEmpty(body.content);
       const bothEmpty =
         (body.title === undefined || titleEmpty) &&
         (body.content === undefined || contentEmpty);
@@ -125,10 +126,16 @@ export async function PATCH(
         isEnabled: true,
         type: true,
         blogLink: true,
+        order: true,
+        createdAt: true,
+        updatedAt: true,
       },
     });
 
-    revalidateProfile(profile!.username);
+    // Skip public cache invalidation when autosaving an unpublished draft.
+    if (existing.isPublished || updatedBlog.isPublished) {
+      revalidateProfile(profile!.username);
+    }
 
     return NextResponse.json({ blog: updatedBlog });
   } catch (error) {

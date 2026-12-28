@@ -1,4 +1,5 @@
 import type { DateLike, KnownLinkMetadata, NormalizedLink, ProfileData } from "./types";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 
 const KNOWN_LINKS: readonly KnownLinkMetadata[] = [
   {
@@ -71,7 +72,7 @@ export function cleanUrl(value?: string | null): string {
     url.startsWith("/") ||
     /^(https?:|mailto:|tel:)/i.test(url)
   ) {
-    return url;
+    return ensureHttpsCloudinaryUrl(url) || url;
   }
 
   if (/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(url)) {

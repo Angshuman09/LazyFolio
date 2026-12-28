@@ -15,6 +15,7 @@ import {
   TemplateRendererSkeleton,
 } from "@/components/dashboard/dashboard-skeleton";
 import { parseSkill } from "@/lib/utils/skills";
+import { getPortfolioUrl } from "@/lib/utils/public-url";
 import InsightsPage from "@/components/dashboard/insights/insight";
 import { useDashboardShell } from "@/components/dashboard/shell-context";
 import {
@@ -59,7 +60,46 @@ export default function DashboardPage() {
       projects: (profile.projects || []).filter(
         (project: { isenable?: boolean | null }) => project.isenable ?? true,
       ),
-      blogs: (profile.blogs || []).filter((blog: { isEnabled?: boolean | null; isenable?: boolean | null }) => blog.isEnabled ?? blog.isenable ?? true),
+      blogs: (profile.blogs || [])
+        .filter(
+          (blog: {
+            type?: "INTERNAL" | "EXTERNAL" | null;
+            content?: string | null;
+            isPublished?: boolean | null;
+            isEnabled?: boolean | null;
+            isenable?: boolean | null;
+          }) => {
+            const enabled = blog.isEnabled ?? blog.isenable ?? true;
+            if (!enabled) return false;
+            const blogType =
+              blog.type ?? (blog.content === null ? "EXTERNAL" : "INTERNAL");
+            if (blogType === "INTERNAL" && !blog.isPublished) return false;
+            return true;
+          },
+        )
+        .map((blog: { blogLink?: string | null; url?: string | null }) => {
+          const rawLink = blog.blogLink || blog.url;
+          const usernamePrefix = profile.username
+            ? `/${profile.username}/blogs/`
+            : null;
+          const internalPath =
+            usernamePrefix && rawLink?.startsWith(usernamePrefix)
+              ? rawLink.replace(usernamePrefix, "/blogs/")
+              : rawLink?.startsWith("/blogs/")
+                ? rawLink
+                : null;
+          if (internalPath) {
+            const resolved = profile.username
+              ? getPortfolioUrl(profile.username, internalPath)
+              : null;
+            return {
+              ...blog,
+              blogLink: resolved,
+              url: resolved,
+            };
+          }
+          return blog;
+        }),
       skills: ((profile.skills || []) as string[])
         .map(parseSkill)
         .filter((s) => s.isenable && s.value)

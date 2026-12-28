@@ -20,6 +20,3 @@ export const PLAN_PRICE_LABELS: Record<ArticlePlan, string> = {
 
 // Copy fragment listing every plan, used in upgrade prompts.
 export const PLAN_PRICE_SUMMARY = `${PLAN_PRICES.monthly}/month, ${PLAN_PRICES.yearly}/year, or ${PLAN_PRICES.lifetime} lifetime`;
-
-// Number of internal articles a non-supporter can publish.
-export const FREE_ARTICLE_LIMIT = 2;

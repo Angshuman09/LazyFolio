@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma";
 import { NextResponse, NextRequest } from "next/server";
 import { deleteFromCloudinary } from "@/lib/utils/cloudinary";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import { verifySession } from "@/lib/auth/auth-api";
 import { revalidateProfile } from "@/lib/cache/revalidate";
 import { handleApiError } from "@/lib/errors/api";
@@ -37,13 +38,26 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Profile not found' }, { status: 404 });
         }
 
-        if (avatar !== undefined && currentprofile.avatar && currentprofile.avatar !== avatar) {
+        const normalizedAvatar =
+            avatar === undefined ? undefined : ensureHttpsCloudinaryUrl(avatar);
+        const normalizedBanner =
+            banner === undefined ? undefined : ensureHttpsCloudinaryUrl(banner);
+
+        if (
+            normalizedAvatar !== undefined &&
+            currentprofile.avatar &&
+            ensureHttpsCloudinaryUrl(currentprofile.avatar) !== normalizedAvatar
+        ) {
             if (currentprofile.avatarPublicId) {
                 await deleteFromCloudinary(currentprofile.avatarPublicId);
             }
         }
 
-        if (banner !== undefined && currentprofile.banner && currentprofile.banner !== banner) {
+        if (
+            normalizedBanner !== undefined &&
+            currentprofile.banner &&
+            ensureHttpsCloudinaryUrl(currentprofile.banner) !== normalizedBanner
+        ) {
             if (currentprofile.bannerPublicId) {
                 await deleteFromCloudinary(currentprofile.bannerPublicId);
             }
@@ -52,9 +66,9 @@ export async function POST(request: NextRequest) {
         const updatedProfile = await prisma.profile.update({
             where: { userId: userId },
             data: {
-                avatar,
+                avatar: normalizedAvatar,
                 avatarPublicId,
-                banner,
+                banner: normalizedBanner,
                 bannerPublicId
             },
             select: {

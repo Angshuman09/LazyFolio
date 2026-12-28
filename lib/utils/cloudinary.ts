@@ -13,6 +13,7 @@ cloudinary.config({
   api_secret:
     process.env.CLOUDINARY_API_SECRET ||
     process.env.NEXT_PUBLIC_CLOUDINARY_API_SECRET,
+  secure: true,
 });
 
 export { cloudinary };

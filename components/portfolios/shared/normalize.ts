@@ -113,6 +113,11 @@ export function normalizeBlogs(
 ): PortfolioBlog[] {
   const usernamePrefix = username ? `/${username}/blogs/` : "";
   return (blogs || [])
+    .filter((blog) => {
+      if (blog.isEnabled === false) return false;
+      if (blog.type === "INTERNAL" && blog.isPublished === false) return false;
+      return true;
+    })
     .map((blog, index) => {
       const title = textValue(blog.title);
       const description = textValue(blog.description);

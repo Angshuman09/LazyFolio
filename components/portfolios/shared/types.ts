@@ -44,6 +44,8 @@ export type ProfileBlog = {
   description?: string | null;
   blogLink?: string | null;
   url?: string | null;
+  isPublished?: boolean | null;
+  isEnabled?: boolean | null;
   createdAt?: DateLike;
   readTime?: string | null;
 };
