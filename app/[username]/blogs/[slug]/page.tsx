@@ -1,4 +1,5 @@
 
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { prisma } from "@/lib/prisma";
 import { parseMarkdown } from "@/lib/utils/markdown";
@@ -8,6 +9,8 @@ import { isTiptapJson, getWordCount } from "@/lib/utils/tiptap-content";
 import { highlightCodeBlocks } from "@/lib/utils/highlight-code";
 import { cacheLife, cacheTag } from "next/cache";
 import { BlogRenderer } from "@/components/portfolios/blog-renderer";
+import { getPortfolioUrl } from "@/lib/utils/public-url";
+import { SITE_OG_IMAGE, getSiteUrl, serializeJsonLd } from "@/lib/seo";
 
 export const revalidate = 300;
 
@@ -18,7 +21,7 @@ async function getBlogProfile(username: string) {
 
   return prisma.profile.findUnique({
     where: { username },
-    select: { id: true, name: true, avatar: true, themeId: true, username: true },
+    select: { id: true, name: true, avatar: true, banner: true, themeId: true, username: true },
   });
 }
 
@@ -34,6 +37,51 @@ async function getBlogPost(profileId: string, slug: string) {
 
 interface PageProps {
   params: Promise<{ username: string; slug: string }> | { username: string; slug: string };
+}
+
+export async function generateMetadata(props: PageProps): Promise<Metadata> {
+  const { username, slug } = await props.params;
+  if (!username || !slug) return {};
+
+  const profile = await getBlogProfile(username);
+  if (!profile) {
+    return { title: "Article Not Found", robots: { index: false, follow: false } };
+  }
+
+  const blog = await getBlogPost(profile.id, slug);
+  if (!blog) {
+    return { title: "Article Not Found", robots: { index: false, follow: false } };
+  }
+
+  const authorName = profile.name || username;
+  const description = blog.description || `Read "${blog.title}" by ${authorName} on Lazyfolio.`;
+  const canonicalUrl = getPortfolioUrl(username, `/blogs/${slug}`, getSiteUrl());
+  const ogImage = profile.banner || SITE_OG_IMAGE;
+
+  return {
+    title: `${blog.title} — ${authorName}`,
+    description,
+    authors: [{ name: authorName, url: getPortfolioUrl(username, "/", getSiteUrl()) }],
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      type: "article",
+      title: blog.title,
+      description,
+      url: canonicalUrl,
+      publishedTime: blog.createdAt.toISOString(),
+      modifiedTime: blog.updatedAt.toISOString(),
+      authors: [authorName],
+      images: [{ url: ogImage }],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: blog.title,
+      description,
+      images: [ogImage],
+    },
+  };
 }
 
 export default async function PublicBlogPage(props: PageProps) {
@@ -87,22 +135,51 @@ export default async function PublicBlogPage(props: PageProps) {
   });
 
   const wordCount = blog.content ? getWordCount(blog.content) : 0;
+  const authorName = profile.name || username;
+  const canonicalUrl = getPortfolioUrl(username, `/blogs/${slug}`, getSiteUrl());
+
+  const articleJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    headline: blog.title,
+    ...(blog.description ? { description: blog.description } : {}),
+    url: canonicalUrl,
+    datePublished: blog.createdAt.toISOString(),
+    dateModified: blog.updatedAt.toISOString(),
+    wordCount,
+    author: {
+      "@type": "Person",
+      name: authorName,
+      url: getPortfolioUrl(username, "/", getSiteUrl()),
+    },
+    publisher: {
+      "@type": "Organization",
+      name: "Lazyfolio",
+      url: getSiteUrl(),
+    },
+  };
 
   return (
-    <BlogRenderer
-      themeId={profile.themeId}
-      profile={{
-        name: profile.name,
-        avatar: profile.avatar,
-        username: profile.username,
-      }}
-      blog={{
-        title: blog.title,
-        contentHtml: previewHtml,
-        hasContent: Boolean(blog.content),
-        formattedDate,
-        wordCount,
-      }}
-    />
+    <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(articleJsonLd) }}
+      />
+      <BlogRenderer
+        themeId={profile.themeId}
+        profile={{
+          name: profile.name,
+          avatar: profile.avatar,
+          username: profile.username,
+        }}
+        blog={{
+          title: blog.title,
+          contentHtml: previewHtml,
+          hasContent: Boolean(blog.content),
+          formattedDate,
+          wordCount,
+        }}
+      />
+    </>
   );
 }

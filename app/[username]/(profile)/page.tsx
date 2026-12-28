@@ -2,6 +2,14 @@ import { notFound } from "next/navigation";
 import { TemplateRenderer } from "@/components/portfolios/template-renderer";
 import { PortfolioTracker } from "@/components/portfolios/shared/portfolio-tracker";
 import { Metadata } from "next";
+import { getPortfolioUrl } from "@/lib/utils/public-url";
+import {
+  SITE_OG_IMAGE,
+  SITE_OG_IMAGE_HEIGHT,
+  SITE_OG_IMAGE_WIDTH,
+  getSiteUrl,
+  serializeJsonLd,
+} from "@/lib/seo";
 import {
   getProfileByUsername,
   toTemplateProps,
@@ -18,29 +26,45 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
 
   if (!profile) {
     return {
-      title: "Profile Not Found | Lazyfolio",
+      title: "Profile Not Found",
+      robots: { index: false, follow: false },
     };
   }
 
-  const name = profile.user?.name || username;
-  const description = profile.bio || `${name}'s portfolio on Lazyfolio`;
+  const name = profile.name || profile.user?.name || username;
+  const description =
+    profile.bio ||
+    profile.tagline ||
+    `${name}'s developer portfolio, projects, and writing on Lazyfolio.`;
+  const canonicalUrl = getPortfolioUrl(username, "/", getSiteUrl());
+  const ogImageUrl = profile.banner || SITE_OG_IMAGE;
 
   return {
-    title: `${name}`,
+    title: `${name} — Portfolio`,
     description,
-    icons: { icon: profile.avatar || "" },
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    ...(profile.avatar ? { icons: { icon: profile.avatar } } : {}),
     openGraph: {
-      title: `${name}`,
+      title: `${name} — Portfolio`,
       description,
       images: [
         {
-          url: profile.banner || "",
-          width: 1200,
-          height: 630,
+          url: ogImageUrl,
+          width: profile.banner ? 1200 : SITE_OG_IMAGE_WIDTH,
+          height: profile.banner ? 630 : SITE_OG_IMAGE_HEIGHT,
+          alt: `${name}'s portfolio on Lazyfolio`,
         },
       ],
-      url: `${process.env.NEXT_PUBLIC_APP_URL}/${username}`,
+      url: canonicalUrl,
       type: "profile",
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `${name} — Portfolio`,
+      description,
+      images: [ogImageUrl],
     },
   };
 }
@@ -60,9 +84,30 @@ export default async function UserPortfolioPage(props: UsernamePageProps) {
   }
 
   const { user, profile: visibleProfileData } = toTemplateProps(profile);
+  const name = profile.name || profile.user?.name || username;
+  const canonicalUrl = getPortfolioUrl(username, "/", getSiteUrl());
+  const sameAs = (profile.links || [])
+    .map((l) => l.url)
+    .filter((u): u is string => Boolean(u && /^https?:\/\//i.test(u)));
+
+  const personJsonLd = {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    name,
+    url: canonicalUrl,
+    ...(profile.bio || profile.tagline
+      ? { description: profile.bio || profile.tagline }
+      : {}),
+    ...(profile.avatar ? { image: profile.avatar } : {}),
+    ...(sameAs.length > 0 ? { sameAs } : {}),
+  };
 
   return (
     <>
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(personJsonLd) }}
+      />
       <PortfolioTracker profileId={profile.id} />
       <TemplateRenderer user={user} profile={visibleProfileData} />
     </>

@@ -2,9 +2,18 @@ import { Metadata } from "next";
 import TemplatesView from "@/components/templates/templates-view";
 
 export const metadata: Metadata = {
-  title: "Templates | Lazyfolio",
+  title: "Portfolio Templates",
   description:
-    "Every template is crafted to present your work beautifully. Pick one, fill in your story, and go live in minutes.",
+    "Browse free, modern developer portfolio templates on Lazyfolio. Pick a design, add your projects and writing, and launch your personal website in minutes.",
+  alternates: {
+    canonical: "/templates",
+  },
+  openGraph: {
+    title: "Portfolio Templates | Lazyfolio",
+    description:
+      "Browse free, modern developer portfolio templates on Lazyfolio. Pick a design, add your projects and writing, and launch your personal website in minutes.",
+    url: "/templates",
+  },
 };
 
 export default function TemplatesPage() {

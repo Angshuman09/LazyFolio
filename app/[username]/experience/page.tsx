@@ -1,6 +1,8 @@
 import { notFound } from "next/navigation";
 import { TemplateRenderer } from "@/components/portfolios/template-renderer";
 import type { Metadata } from "next";
+import { getPortfolioUrl } from "@/lib/utils/public-url";
+import { getSiteUrl } from "@/lib/seo";
 import {
   getProfileByUsername,
   toTemplateProps,
@@ -16,10 +18,19 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
 
   const profile = await getProfileByUsername(username);
   const name = profile?.name || username;
+  const canonicalUrl = getPortfolioUrl(username, "/experience", getSiteUrl());
 
   return {
-    title: `Experience | ${name}`,
+    title: `Experience — ${name}`,
     description: `Professional work history and career background of ${name} on Lazyfolio.`,
+    alternates: {
+      canonical: canonicalUrl,
+    },
+    openGraph: {
+      title: `Experience — ${name}`,
+      description: `Professional work history and career background of ${name} on Lazyfolio.`,
+      url: canonicalUrl,
+    },
   };
 }
 
