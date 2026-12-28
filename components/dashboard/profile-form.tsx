@@ -20,7 +20,6 @@ import {
   Check,
   Loader2,
   AtSign,
-  ArrowRight,
   AlertCircle,
 } from "lucide-react";
 import { getPortfolioDomainSuffix } from "@/lib/utils/public-url";
@@ -282,42 +281,46 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
         </div>
       )}
 
-      <section className="mb-6 rounded-xl border border-(--lf-border) bg-(--lf-surface) p-3 sm:p-3.5 transition-colors">
-        <div className="flex h-10 w-full items-center overflow-hidden rounded-lg border border-(--lf-border) bg-(--lf-bg) pl-3 pr-1.5 transition-all focus-within:border-(--lf-accent-text) focus-within:ring-1 focus-within:ring-(--lf-accent-text)/20">
-          <span className="font-mono text-[0.75rem] text-(--lf-dimmed) select-none shrink-0 font-medium">
-            https://{portfolioDomain || "lazyfolio.me"}/
-          </span>
+      <section className="mb-6 rounded-2xl border border-(--lf-border) bg-(--lf-surface) p-3.5 sm:p-4 transition-colors">
+        <div className="flex h-12 w-full items-center overflow-hidden rounded-full border border-(--lf-border) bg-(--lf-bg) pl-5 pr-1.5 transition-all focus-within:border-(--lf-accent-text) focus-within:ring-2 focus-within:ring-(--lf-accent-text)/15">
           <input
             id="username-input"
             {...register("username")}
-            placeholder="yourname"
+            placeholder="Grab your username"
             aria-label="Portfolio username"
-            className="min-w-0 flex-1 bg-transparent px-1.5 font-mono text-[0.8rem] font-medium text-(--lf-ink) outline-none placeholder:text-(--lf-dimmed)"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !loading && dirtyFields.username) {
+                e.preventDefault();
+                handleSubmitUsername();
+              }
+            }}
+            className="min-w-0 flex-1 bg-transparent pr-3 font-sans-body text-[0.875rem] font-medium text-(--lf-ink) outline-none placeholder:text-(--lf-dimmed) placeholder:font-normal"
           />
           <button
             type="button"
             disabled={loading || !dirtyFields.username}
             onClick={handleSubmitUsername}
-            aria-label="Save handle"
-            className="group inline-flex h-7.5 px-3 shrink-0 items-center justify-center gap-1 rounded-md bg-(--lf-ink) text-(--lf-surface) text-[0.72rem] font-medium cursor-pointer hover:opacity-90 active:scale-[0.96] disabled:cursor-not-allowed disabled:opacity-35 transition-all font-sans"
+            aria-label="Save username"
+            className="inline-flex h-9 px-5 shrink-0 items-center justify-center gap-1.5 rounded-full bg-(--lf-ink) text-(--lf-surface) text-[0.78rem] font-semibold cursor-pointer hover:opacity-85 active:scale-[0.97] disabled:cursor-not-allowed disabled:opacity-35 transition-all font-sans whitespace-nowrap"
           >
             {loading ? (
-              <Loader2 size={12} className="animate-spin" />
+              <Loader2 size={13} className="animate-spin" />
             ) : (
-              <>
-                <span>Save</span>
-                <ArrowRight
-                  size={13}
-                  className="transition-transform duration-150 group-hover:translate-x-0.5"
-                />
-              </>
+              <span>Save</span>
             )}
           </button>
         </div>
 
-        <p className="mt-2 text-[0.68rem] text-(--lf-muted)">
-          Use 3-30 letters, numbers, or underscores.
-        </p>
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[0.7rem] text-(--lf-muted)">
+          <span>
+            Live at{" "}
+            <span className="font-mono text-(--lf-ink)">
+              {(watchedValues?.username || profile?.username || "yourname").trim().toLowerCase()}.
+              {portfolioDomain || "lazyfolio.me"}
+            </span>
+          </span>
+          <span>3–30 letters, numbers, or underscores</span>
+        </div>
         <FieldError message={errors.username?.message} />
       </section>
 

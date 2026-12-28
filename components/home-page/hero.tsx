@@ -108,41 +108,41 @@ const Hero = () => {
       </p>
 
       <div
-        className="w-full max-w-100 mx-auto mb-10 mt-10 px-4 sm:px-0"
+        className="w-full max-w-md mx-auto mb-10 mt-10 px-4 sm:px-0"
       >
-        <div className="flex items-center w-full h-14 rounded-full border border-(--lf-border) bg-(--lf-surface) pr-1.5 sm:pr-2 focus-within:border-(--lf-accent)">
-          <span className="hidden sm:inline pl-5 text-[0.75rem] text-(--lf-dimmed)">
-            https://
-          </span>
-
+        <div className="flex items-center w-full h-14 rounded-full border border-(--lf-border) bg-(--lf-surface) pl-6 pr-1.5 sm:pr-2 transition-colors focus-within:border-(--lf-accent)">
           <input
             type="text"
-            placeholder="yourname"
-            aria-label="Choose your lazyfolio username"
+            placeholder="Grab your username"
+            aria-label="Grab your lazyfolio username"
             value={usernameValue}
             onChange={(e) => {
               setHasEditedUsername(true);
               setUsername(e.target.value);
             }}
-            className="bg-transparent border-none outline-none font-mono text-[0.8125rem] font-medium text-(--lf-ink) w-full min-w-0 px-2 sm:px-1 placeholder:text-(--lf-dimmed)"
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && !isLoading) {
+                e.preventDefault();
+                handleSubmitUsername();
+              }
+            }}
+            className="bg-transparent border-none outline-none font-sans-body text-[0.9rem] font-medium text-(--lf-ink) w-full min-w-0 pr-3 placeholder:text-(--lf-dimmed) placeholder:font-normal"
           />
 
           <button
             disabled={isLoading}
             onClick={handleSubmitUsername}
-            className="group shrink-0 h-10 sm:h-11 inline-flex items-center gap-2 rounded-full bg-(--lf-ink) text-(--lf-bg) text-[0.75rem] sm:text-[0.8125rem] font-semibold pl-5 pr-2 sm:pr-2.5 hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
+            className="shrink-0 h-10 sm:h-11 inline-flex items-center justify-center rounded-full bg-(--lf-ink) text-(--lf-bg) text-[0.8125rem] font-semibold px-5 sm:px-6 transition-opacity hover:opacity-85 disabled:opacity-40 disabled:cursor-not-allowed cursor-pointer whitespace-nowrap"
           >
-            {isClaiming ? "Claiming..." : "claim username"}
-
-            <span
-              aria-hidden="true"
-              className="btn-arrow w-5 h-5 bg-(--lf-bg) text-(--lf-ink) rounded-full inline-flex items-center justify-center text-[10px] font-bold leading-none"
-            >
-              ↗
-            </span>
+            {isClaiming ? "Claiming..." : "Claim it"}
           </button>
         </div>
-        <p className="mt-3 text-[0.72rem] text-(--lf-muted)">Claim your username before it&apos;s too late!</p>
+        <p className="mt-3 text-[0.75rem] text-(--lf-muted)">
+          Your portfolio lives at{" "}
+          <span className="font-mono text-(--lf-ink)">
+            {usernameValue.trim().toLowerCase() || "yourname"}.lazyfolio.me
+          </span>
+        </p>
       </div>
 
       <div className="mt-12">
