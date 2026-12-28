@@ -30,10 +30,10 @@ export function getPortfolioOrigin(username?: string | null, siteUrl?: string) {
   const port = baseUrl.port ? `:${baseUrl.port}` : "";
 
   if (!normalizedUsername) {
-    return `${hostname}${port}`;
+    return `${baseUrl.protocol}//${hostname}${port}`;
   }
 
-  return `${normalizedUsername}.${hostname}${port}`;
+  return `${baseUrl.protocol}//${normalizedUsername}.${hostname}${port}`;
 }
 
 export function getPortfolioUrl(
@@ -43,6 +43,7 @@ export function getPortfolioUrl(
 ) {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const suffix = normalizedPath === "/" ? "" : normalizedPath;
+
   return `${getPortfolioOrigin(username, siteUrl)}${suffix}`;
 }
 

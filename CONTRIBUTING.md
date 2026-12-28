@@ -6,7 +6,7 @@ Thank you for your interest in contributing to Lazyfolio! We want contributing t
 
 ---
 
-## ⚡ 1-Command Quickstart
+## 1-Command Quickstart
 
 ### Option 1: Local Machine
 
@@ -50,7 +50,7 @@ If you don't want to install Docker or PostgreSQL locally:
 
 ---
 
-## 🛠 How Mock Modes Work
+## How Mock Modes Work
 
 Lazyfolio is designed with graceful degradation so contributors can work on UI, components, database models, and features without configuring third-party services:
 
@@ -64,7 +64,7 @@ Lazyfolio is designed with graceful degradation so contributors can work on UI, 
 
 ---
 
-## 🧪 Testing with Real Credentials (Optional)
+## Testing with Real Credentials (Optional)
 
 If you are specifically developing an integration (such as testing live Dodo webhooks or Cloudinary transformations):
 1. Create a `.env` file (copied from `.env.example`).
@@ -77,7 +77,7 @@ If you are specifically developing an integration (such as testing live Dodo web
 
 ---
 
-## 📋 Available Scripts
+## Available Scripts
 
 * `npm run dev`: Starts the Next.js development server
 * `npm run setup`: Configures environment, starts local DB, pushes schema, and seeds demo data
