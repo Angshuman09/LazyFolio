@@ -182,7 +182,7 @@ export default function ArticleEditorPage() {
   const sessionUserId = session?.user?.id;
 
   useEffect(() => {
-    // /new is no longer a valid editor route — articles are created before navigation
+    // /new is no longer a valid editor route; articles are created before navigation
     if (routeId === "new") {
       router.replace("/dashboard?tab=articles");
       return;

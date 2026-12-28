@@ -81,7 +81,7 @@ export async function POST(req: NextRequest) {
         });
       } else if (process.env.NODE_ENV !== "production") {
         // Allow unsigned payloads only in local development. In production an
-        // unset key must reject the request — otherwise anyone could forge
+        // unset key must reject the request; otherwise anyone could forge
         // subscription events.
         console.warn(
           "DODO_PAYMENTS_WEBHOOK_KEY is not set; accepting unsigned webhook in non-production.",

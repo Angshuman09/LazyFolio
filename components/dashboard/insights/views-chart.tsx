@@ -35,7 +35,7 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
         ? d.toLocaleDateString("en", {
             month: "short",
             day: "numeric",
-            // Server renders in UTC, the browser locally — pin the zone so the
+            // Server renders in UTC, the browser locally; pin the zone so the
             // SSR text and the hydrated text always agree.
             timeZone: "UTC",
           })
@@ -143,7 +143,7 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
                 new Date(value).toLocaleDateString("en", {
                   month: "short",
                   day: "numeric",
-                  // Recharts ticks are rendered during SSR too — pin the zone.
+                  // Recharts ticks are rendered during SSR too; pin the zone.
                   timeZone: "UTC",
                 })
               }
@@ -167,7 +167,7 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
                 new Date(value).toLocaleDateString("en", {
                   month: "short",
                   day: "numeric",
-                  // Recharts ticks are rendered during SSR too — pin the zone.
+                  // Recharts ticks are rendered during SSR too; pin the zone.
                   timeZone: "UTC",
                 })
               }

@@ -59,7 +59,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const ogImage = profile.banner || SITE_OG_IMAGE;
 
   return {
-    title: `${blog.title} — ${authorName}`,
+    title: `${blog.title} | ${authorName}`,
     description,
     authors: [{ name: authorName, url: getPortfolioUrl(username, "/", getSiteUrl()) }],
     alternates: {
@@ -129,7 +129,7 @@ export default async function PublicBlogPage(props: PageProps) {
     year: "numeric",
     month: "long",
     day: "numeric",
-    // Server renders in UTC, the visitor's browser in its own zone — without
+    // Server renders in UTC, the visitor's browser in its own zone; without
     // this the day can differ by one and React fails to hydrate the text.
     timeZone: "UTC",
   });

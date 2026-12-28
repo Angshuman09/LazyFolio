@@ -44,7 +44,7 @@ const Experience = ({
             <div className="space-y-6">
               {visible.map((exp) => (
                 <div key={exp.id}>
-                  {/* Company bold + role mono — exactly like the reference */}
+                  {/* Company bold + role mono: exactly like the reference */}
                   <div className="flex items-baseline justify-between gap-3 mb-1">
                     <div className="flex items-baseline gap-2 flex-wrap">
                       {exp.company && (
@@ -83,7 +83,7 @@ const Experience = ({
                     </p>
                   )}
 
-                  {/* Date mono — muted, like reference */}
+                  {/* Date mono: muted, like reference */}
                   {exp.period && (
                     <p
                       className="text-[11px]"

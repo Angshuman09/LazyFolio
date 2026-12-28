@@ -18,7 +18,7 @@ const BookACall = ({avatar, name, bookCallLink}:{avatar: string, name: string, b
                   className="flex items-center gap-4 rounded-2xl bg-[#1A3D2B] px-6 py-5 no-underline text-[#FDF6EC] transition-colors duration-150 hover:bg-[#C4622D]"
                 >
                   {/* Fixed-size slot rendered unconditionally: both layers are
-                      static markup — only HydratedImage (null until mounted)
+                      static markup; only HydratedImage (null until mounted)
                       reads avatar, so SSR HTML can't diverge from hydration. */}
                   <div className="relative block h-11.5 w-11.5 shrink-0 overflow-hidden rounded-[10px]">
                     <span

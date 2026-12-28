@@ -37,7 +37,7 @@ export function Template10({
   const bookCallLink = getBookCallLink(profile);
 
   return (
-    /* Warm off-white — indigo accent system */
+    /* Warm off-white: indigo accent system */
     <main
       className="min-h-screen antialiased"
       style={{

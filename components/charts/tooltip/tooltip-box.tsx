@@ -50,7 +50,7 @@ export interface TooltipBoxProps {
 
 /**
  * Popover-style panel: rounded, 1px border, soft layered shadow and a 1px
- * edge highlight (`before:`) — matches shadcn / coss popovers using only theme
+ * edge highlight (`before:`): matches shadcn / coss popovers using only theme
  * tokens (`border`, `--radius`) and Tailwind utilities.
  */
 const TOOLTIP_PANEL_CLASS_NAME =

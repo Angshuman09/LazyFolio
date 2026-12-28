@@ -4,7 +4,7 @@ import { shouldOpenInNewTab } from "../../shared/utils";
 import { trackClick } from "@/lib/utils/track-click";
 import { NormalizedLink, ProfileData } from "../../shared/types";
 
-/* Flat horizontal row — icon + label, spaced by thin dots */
+/* Flat horizontal row: icon + label, spaced by thin dots */
 const Links = ({
   links,
   profile,

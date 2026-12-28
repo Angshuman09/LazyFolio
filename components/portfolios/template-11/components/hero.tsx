@@ -24,7 +24,7 @@ const Hero = ({
 
   return (
     <div>
-      {/* Resume header — name left, contact details right (like reference) */}
+      {/* Resume header: name left, contact details right (like reference) */}
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4 mb-2">
         <div className="flex items-center gap-3">
           {avatar && (
@@ -46,7 +46,7 @@ const Hero = ({
           </h1>
         </div>
 
-        {/* Inline contact row — like Tony Z. Chen: website · email · location */}
+        {/* Inline contact row, like Tony Z. Chen: website · email · location */}
         <div
           className="flex flex-wrap items-center gap-x-5 gap-y-1 text-[12px]"
           style={{ color: "#64748B", fontFamily: "'Courier New', Courier, monospace" }}
@@ -75,7 +75,7 @@ const Hero = ({
         </p>
       )}
 
-      {/* Social links — flat row */}
+      {/* Social links: flat row */}
       {links.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 mt-3">
           {links.map((link) => (

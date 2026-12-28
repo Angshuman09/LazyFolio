@@ -272,8 +272,8 @@ export function ExperienceCard({
     const dateRange = (() => {
       const start = formatDate(values?.startdate);
       const end = formatDate(values?.enddate);
-      if (start && end) return `${start} — ${end}`;
-      if (start && !end) return `${start} — Present`;
+      if (start && end) return `${start} - ${end}`;
+      if (start && !end) return `${start} - Present`;
       if (!start && end) return end;
       return null;
     })();

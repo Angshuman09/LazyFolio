@@ -54,7 +54,7 @@ export function resolveLazyChartChild(child: ReactElement): ReactElement {
   try {
     resolved = type._init(type._payload);
   } catch {
-    // Module still loading (lazy init throws a thenable) — keep the lazy element.
+    // Module still loading (lazy init throws a thenable); keep the lazy element.
     return child;
   }
   if (

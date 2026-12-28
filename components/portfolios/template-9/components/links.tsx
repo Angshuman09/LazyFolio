@@ -4,7 +4,7 @@ import { shouldOpenInNewTab } from "../../shared/utils";
 import { trackClick } from "@/lib/utils/track-click";
 import { NormalizedLink, ProfileData } from "../../shared/types";
 
-/* Flat text links with icon — no button borders */
+/* Flat text links with icon: no button borders */
 const Links = ({
   profile,
   links,

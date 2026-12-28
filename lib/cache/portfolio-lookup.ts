@@ -67,7 +67,7 @@ function remember(username: string, exists: boolean) {
 // Bloom-filter seeding. Negative checks are only trusted once every existing
 // username is in the filter AND that seed is recent (see NEGATIVE_TRUST_MS in
 // username-filter.ts), so this runs a background refresh whenever the seed
-// goes stale. The triggering request pays only its own DB lookup — the seed
+// goes stale. The triggering request pays only its own DB lookup; the seed
 // is never awaited.
 const MAX_SEED_USERNAMES = 10_000;
 let seedInFlight: Promise<void> | null = null;
@@ -131,7 +131,7 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
     ensureUsernameFilterSeeded();
 
     // Bloom miss with a fully seeded filter: the profile cannot exist. Skipped
-    // before the Map write on purpose — scanner/typo traffic would otherwise
+    // before the Map write on purpose; scanner/typo traffic would otherwise
     // flood the bounded 1,000-entry Map and evict real cached positives.
     if (usernameDefinitelyAbsent(key)) {
       return false;

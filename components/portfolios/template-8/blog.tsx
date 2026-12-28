@@ -33,7 +33,7 @@ export function Template8Blog({ profile, blog }: BlogPageProps) {
 
   return (
     <div className="min-h-screen bg-white text-[#111216] antialiased selection:bg-[#dce7ff] selection:text-[#111216]">
-      {/* Header — mirrors the portfolio's fixed 66px bar */}
+      {/* Header: mirrors the portfolio's fixed 66px bar */}
       <header className="h-[66px] border-b border-[#e6e7e9] max-[620px]:h-auto max-[620px]:min-h-[58px]">
         <div className="mx-auto flex h-full w-full max-w-[768px] items-center justify-between gap-[18px] border-x border-[#ececef] px-[18px] max-[800px]:w-[calc(100%-36px)] max-[800px]:px-3.5 max-[620px]:min-h-[58px] max-[620px]:py-3">
           <Link
@@ -77,7 +77,7 @@ export function Template8Blog({ profile, blog }: BlogPageProps) {
         </div>
       </header>
 
-      {/* Dot-grid band — same radius as the hero's dot background */}
+      {/* Dot-grid band: same radius as the hero's dot background */}
       <div
         className="h-[90px] border-b border-[#e6e7e9] max-[620px]:h-[56px]"
         style={dotGrid}

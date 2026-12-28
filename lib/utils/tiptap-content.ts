@@ -130,7 +130,7 @@ export function getWordCount(content: string | null | undefined): number {
     }
   }
 
-  // Legacy markdown — strip markdown syntax then count
+  // Legacy markdown: strip markdown syntax then count
   return content
     .replace(/```[\s\S]*?```/g, "") // code blocks
     .replace(/`[^`]+`/g, "") // inline code

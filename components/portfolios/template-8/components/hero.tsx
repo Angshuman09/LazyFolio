@@ -30,7 +30,7 @@ export default function Hero({
       {/* Tall enough that a typical 3:1 banner upload isn't cropped to a
           sliver: 768px column ÷ 240px ≈ 3.2:1 on desktop, ≈3.7:1 on mobile. */}
       <div className="relative h-[240px] overflow-hidden border-b border-[#e6e7e9] max-[620px]:h-[160px]">
-        {/* Dot-grid placeholder — always in the HTML, sits under the image. */}
+        {/* Dot-grid placeholder: always in the HTML, sits under the image. */}
         <div
           className="absolute inset-0"
           style={{

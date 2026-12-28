@@ -2,8 +2,8 @@
  * Tiptap extension definitions for LazyFolio blog editor.
  *
  * Two exports:
- *  - `htmlExtensions` — server-safe, used by generateHTML in the public page
- *  - `editorExtensions` — full set including CharacterCount for the client editor
+ *  - `htmlExtensions`: server-safe, used by generateHTML in the public page
+ *  - `editorExtensions`: full set including CharacterCount for the client editor
  */
 
 import StarterKit from "@tiptap/starter-kit";
@@ -13,7 +13,7 @@ import { CharacterCount } from "@tiptap/extensions";
 import Placeholder from "@tiptap/extension-placeholder";
 
 // ---------------------------------------------------------------------------
-// CloudinaryImage — Image extended with a `data-public-id` attribute so we
+// CloudinaryImage: Image extended with a `data-public-id` attribute so we
 // can track Cloudinary public IDs without comment markers in the content.
 // ---------------------------------------------------------------------------
 export const CloudinaryImage = Image.extend({

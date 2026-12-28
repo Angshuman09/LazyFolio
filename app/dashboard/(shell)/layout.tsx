@@ -170,7 +170,7 @@ export default function DashboardShellLayout({
 
   // Chrome persists scroll offsets of nested scroll containers per-URL and
   // restores them on every load. If the sidebar nav was ever scrolled (e.g. on
-  // a short window), "Profile" — the first item — stays clipped behind the top
+  // a short window), "Profile", the first item, stays clipped behind the top
   // edge forever. Pin it to the top on mount.
   useEffect(() => {
     sidebarScrollRef.current?.scrollTo(0, 0);

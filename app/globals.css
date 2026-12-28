@@ -57,7 +57,7 @@
   --lf-border-alpha: rgba(0, 0, 0, 0.07);
   --lf-accent-soft: rgba(181, 84, 46, 0.13);
   --lf-glow: #f59e0b;
-  /* Light mode grid — very subtle warm gray at low opacity */
+  /* Light mode grid: very subtle warm gray at low opacity */
   --lf-grid-color: rgba(90, 80, 70, 0.08);
   --background: oklch(1 0 0);
   --foreground: oklch(0.145 0 0);
@@ -120,7 +120,7 @@
   --sidebar-border: oklch(1 0 0 / 10%);
   --sidebar-ring: oklch(0.556 0 0);
 
-  /* Lazyfolio dark palette — premium metal black */
+  /* Lazyfolio dark palette: premium metal black */
   --lf-bg: #111111; /* zinc-950 */
   --lf-bod: #262626;
   --lf-surface: #18181b; /* zinc-900 */
@@ -222,7 +222,7 @@ html, body, nav, footer, section, div, span, p, h1, h2, h3, a, button {
   }
 }
 
- /* btn-arrow: spring-rotate on hover + smooth color swap — all in one transition so no Tailwind utility can override the transform timing */
+ /* btn-arrow: spring-rotate on hover + smooth color swap, all in one transition so no Tailwind utility can override the transform timing */
  .btn-arrow {
    transition:
      transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),

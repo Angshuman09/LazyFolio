@@ -35,7 +35,7 @@ export const metadata: Metadata = {
         url: SITE_OG_IMAGE,
         width: 2940,
         height: 1684,
-        alt: "Lazyfolio — Free portfolio builder for developers, designers, and creators",
+        alt: "Lazyfolio: Free portfolio builder for developers, designers, and creators",
       },
     ],
   },

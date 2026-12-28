@@ -40,14 +40,14 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
   const ogImageUrl = profile.banner || SITE_OG_IMAGE;
 
   return {
-    title: `${name} — Portfolio`,
+    title: `${name} | Portfolio`,
     description,
     alternates: {
       canonical: canonicalUrl,
     },
     ...(profile.avatar ? { icons: { icon: profile.avatar } } : {}),
     openGraph: {
-      title: `${name} — Portfolio`,
+      title: `${name} | Portfolio`,
       description,
       images: [
         {
@@ -62,7 +62,7 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
     },
     twitter: {
       card: "summary_large_image",
-      title: `${name} — Portfolio`,
+      title: `${name} | Portfolio`,
       description,
       images: [ogImageUrl],
     },

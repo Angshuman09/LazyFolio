@@ -22,7 +22,7 @@ const BookACall = ({bookCallLink, config, avatar, name, iconStrokeWidth}: {bookC
                   className={config.footerCtaClass}
                 >
                   {/* Fixed-size slot: the container (size/border from
-                      footerAvatarClass) is static markup — only HydratedImage
+                      footerAvatarClass) is static markup; only HydratedImage
                       (null until mounted) reads avatar, keeping the SSR HTML
                       byte-identical to the first client render. */}
                   <span

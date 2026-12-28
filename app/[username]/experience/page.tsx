@@ -21,13 +21,13 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
   const canonicalUrl = getPortfolioUrl(username, "/experience", getSiteUrl());
 
   return {
-    title: `Experience — ${name}`,
+    title: `Experience | ${name}`,
     description: `Professional work history and career background of ${name} on Lazyfolio.`,
     alternates: {
       canonical: canonicalUrl,
     },
     openGraph: {
-      title: `Experience — ${name}`,
+      title: `Experience | ${name}`,
       description: `Professional work history and career background of ${name} on Lazyfolio.`,
       url: canonicalUrl,
     },

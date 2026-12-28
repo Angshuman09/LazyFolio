@@ -1,3 +1,4 @@
+import { Resend } from "resend";
 import nodemailer from "nodemailer";
 
 export interface SendOtpEmailParams {
@@ -9,6 +10,8 @@ export interface SendOtpEmailParams {
 // In-memory store for development OTP lookup across Next.js workers/routes
 const globalForDevOtp = globalThis as unknown as {
   devOtpStore?: Map<string, { otp: string; expiresAt: number; type: string }>;
+  resendClient?: Resend | null;
+  resendApiKey?: string;
 };
 
 export const devOtpStore =
@@ -17,6 +20,41 @@ export const devOtpStore =
 
 if (process.env.NODE_ENV !== "production") {
   globalForDevOtp.devOtpStore = devOtpStore;
+}
+
+const DEFAULT_RESEND_FROM = "Lazyfolio <noreply@lazyfolio.me>";
+
+function isConfiguredSecret(value?: string): boolean {
+  if (!value) return false;
+  const trimmed = value.trim();
+  return (
+    trimmed !== "" &&
+    trimmed !== "mock" &&
+    !trimmed.startsWith("your-") &&
+    !trimmed.startsWith("re_your")
+  );
+}
+
+function getResendConfig(): {
+  client: Resend;
+  from: string;
+  replyTo?: string;
+} | null {
+  const apiKey = process.env.RESEND_API_KEY?.trim();
+  if (!isConfiguredSecret(apiKey)) {
+    return null;
+  }
+
+  // Reuse the client across invocations unless the key changed.
+  if (!globalForDevOtp.resendClient || globalForDevOtp.resendApiKey !== apiKey) {
+    globalForDevOtp.resendClient = new Resend(apiKey);
+    globalForDevOtp.resendApiKey = apiKey;
+  }
+
+  const from = process.env.EMAIL_FROM?.trim() || DEFAULT_RESEND_FROM;
+  const replyTo = process.env.EMAIL_REPLY_TO?.trim() || undefined;
+
+  return { client: globalForDevOtp.resendClient, from, replyTo };
 }
 
 interface SmtpConfig {
@@ -141,11 +179,48 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
 </html>
   `;
 
+  const textContent = `${title}\n\n${actionText}\n\n${otp}\n\nThis code expires in 5 minutes. If you did not make this request, you can safely ignore this email.\n\nLazyfolio`;
+
+  // 1. Primary provider: Resend
+  const resendConfig = getResendConfig();
+  if (resendConfig) {
+    try {
+      const { data, error } = await resendConfig.client.emails.send({
+        from: resendConfig.from,
+        to: [normalizedEmail],
+        subject,
+        text: textContent,
+        html: htmlContent,
+        ...(resendConfig.replyTo ? { replyTo: resendConfig.replyTo } : {}),
+      });
+
+      if (error) {
+        console.error("[Resend Error]:", error);
+        if (!isDev) {
+          throw new Error("Failed to send verification email.");
+        }
+        return;
+      }
+
+      console.log(
+        `[Resend Success] Email sent to ${normalizedEmail}${data?.id ? ` (id: ${data.id})` : ""}`
+      );
+      return;
+    } catch (err) {
+      console.error("[Resend Error]:", err);
+      if (!isDev) {
+        throw new Error("Failed to send verification email.");
+      }
+      return;
+    }
+  }
+
+  // 2. Legacy fallback: SMTP (if RESEND_API_KEY is not configured)
   const smtp = getSmtpConfig();
 
   if (!smtp) {
     const message =
-      "[SMTP Error]: SMTP is not configured (set SMTP_HOST, SMTP_USER, and SMTP_PASS).";
+      "[Email Error]: No email provider configured (set RESEND_API_KEY and EMAIL_FROM, or SMTP credentials).";
     console.error(message);
     if (!isDev) {
       throw new Error("Email delivery service is not configured.");
@@ -163,8 +238,6 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
         pass: smtp.pass,
       },
     });
-
-    const textContent = `${title}\n\n${actionText}\n\n${otp}\n\nThis code expires in 5 minutes. If you did not make this request, you can safely ignore this email.\n\nLazyfolio`;
 
     await transporter.sendMail({
       from: smtp.from,

@@ -13,7 +13,7 @@ export const SectionLabel = ({ children }: { children: ReactNode }) => (
   </div>
 );
 
-/* Mobile fallback — inline above content */
+/* Mobile fallback: inline above content */
 export const MobileSectionLabel = ({ children }: { children: ReactNode }) => (
   <div
     className="text-[10px] tracking-widest uppercase mb-3 sm:hidden"

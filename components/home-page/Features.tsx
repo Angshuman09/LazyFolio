@@ -122,7 +122,7 @@ const Features = () => {
               onMouseLeave={handleLeave}
               className="group relative w-full aspect-square overflow-hidden rounded-2xl bg-(--lf-surface) border border-(--lf-border) p-5 sm:p-6 flex flex-col justify-between"
             >
-              {/* Illustration area — fills the upper space of the square */}
+              {/* Illustration area: fills the upper space of the square */}
               <div className="relative w-full flex-1 min-h-0 overflow-hidden">
                 <div
                   key={`${i}-${isActive ? run : "idle"}`}
@@ -135,7 +135,7 @@ const Features = () => {
                 </div>
               </div>
 
-              {/* Text — pinned at the bottom */}
+              {/* Text: pinned at the bottom */}
               <div className="shrink-0 pt-3">
                 <h3 className="font-sans text-[0.95rem] font-semibold leading-snug mb-1 text-(--lf-ink)">
                   {f.title}

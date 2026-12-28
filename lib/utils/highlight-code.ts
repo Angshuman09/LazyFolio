@@ -44,7 +44,7 @@ async function highlightOne(code: string, lang?: string): Promise<string> {
     return await codeToHtml(code, { lang: language, theme: "github-dark" });
   } catch {
     try {
-      // Unknown / unsupported language — fall back to plain text.
+      // Unknown / unsupported language: fall back to plain text.
       return await codeToHtml(code, { lang: "text", theme: "github-dark" });
     } catch {
       return `<pre><code>${escapeHtml(code)}</code></pre>`;

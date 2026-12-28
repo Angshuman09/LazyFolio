@@ -4,7 +4,7 @@ import { MaskedHeading } from "@/components/ui/masked-heading";
 
 /**
  * Giant footer wordmark. The glyphs are filled with a soft light-gray
- * gradient that dissolves into the footer surface at the bottom — no
+ * gradient that dissolves into the footer surface at the bottom; no
  * entrance animation, no canvas.
  */
 const FooterWordmark = () => {

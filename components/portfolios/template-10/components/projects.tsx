@@ -48,7 +48,7 @@ const Projects = ({
             No projects listed yet.
           </p>
         ) : (
-          /* Flat list — NOT cards, like the Lakshay Bhushan reference */
+          /* Flat list: NOT cards, like the Lakshay Bhushan reference */
           <div className="space-y-6">
             {visible.map((project) => {
               const link = project.demo || project.github;

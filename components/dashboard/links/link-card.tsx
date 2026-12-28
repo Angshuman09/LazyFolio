@@ -510,7 +510,7 @@ export function LinkCard({
     if (!normalizedValues.id) {
       remove(index);
       updateLinksDraft(nextLinks);
-      // New unsaved item — reset baseline so form is no longer dirty
+      // New unsaved item: reset baseline so form is no longer dirty
       reset({ links: nextLinks }, { keepDirty: false });
       return;
     }
@@ -597,7 +597,7 @@ export function LinkCard({
                 </a>
               </div>
             ) : (
-              <div className="text-[0.7rem] text-(--lf-dimmed) font-mono mt-1 italic">—</div>
+              <div className="text-[0.7rem] text-(--lf-dimmed) font-mono mt-1 italic">-</div>
             )}
           </div>
         </div>

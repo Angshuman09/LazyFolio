@@ -32,7 +32,7 @@ export default function Experience({
               className="grid grid-cols-[108px_minmax(0,1fr)] gap-4 border-b border-[#e8e9ec] py-[17px] max-[620px]:grid-cols-1 max-[620px]:gap-1.5"
             >
               <span className="font-mono pt-0.5 text-[10px] leading-[1.5] text-[#999ba4]">
-                {experience.period || "—"}
+                {experience.period || "-"}
               </span>
               <div>
                 <h3 className="m-0 text-[16px] font-semibold leading-[1.35] tracking-[-0.026em] text-[#22242a]">

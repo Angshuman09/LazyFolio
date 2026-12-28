@@ -63,7 +63,7 @@ export default function Experience({
                     {experience.bullets.slice(0, 2).map((bullet, index) => (
                       <li
                         key={experience.id + "-" + index}
-                        className="text-[14px] leading-[1.5] text-[#6d6d75] before:mr-[7px] before:text-[#adadb4] before:content-['—']"
+                        className="text-[14px] leading-[1.5] text-[#6d6d75] before:mr-[7px] before:text-[#adadb4] before:content-['-']"
                       >
                         {bullet}
                       </li>

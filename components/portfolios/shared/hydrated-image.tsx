@@ -13,15 +13,15 @@ type HydratedImageProps = Omit<ImageProps, "src"> & {
  *
  * Why this exists: the public portfolio pages are cached snapshots
  * (`revalidate = 60`, `use cache`, plus an in-memory profile cache), so the
- * HTML document in the browser can be rendered from a different snapshot —
- * or a different build — than the one the client hydrates with. A branch
+ * HTML document in the browser can be rendered from a different snapshot,
+ * or a different build, than the one the client hydrates with. A branch
  * like `banner ? <Image /> : <placeholder />` then makes React see two
  * different trees and throws "Hydration failed because the server rendered
  * HTML didn't match the client".
  *
  * Because this component returns `null` during SSR **and** during the very
  * first client render, the server HTML and the first client render are
- * byte-identical no matter which snapshot each side was rendered from — the
+ * byte-identical no matter which snapshot each side was rendered from; the
  * branch simply cannot participate in hydration. The image mounts one frame
  * later, which costs nothing visually: the placeholder underneath is on
  * screen until the image has decoded anyway.

@@ -37,7 +37,7 @@ export function Template9({
   const hasQuickActions = links.length > 0 || Boolean(bookCallLink);
 
   return (
-    /* Warm parchment — ink-on-paper editorial feel */
+    /* Warm parchment: ink-on-paper editorial feel */
     <main
       className="min-h-screen antialiased font-sans-body"
       style={{
@@ -48,7 +48,7 @@ export function Template9({
     >
       <div className="max-w-145 mx-auto px-7 py-14 sm:py-20">
 
-        {/* Nav — small, top, right-aligned */}
+        {/* Nav: small, top, right-aligned */}
         <PortfolioNavbar
           currentSection={section}
           basePath={basePath}

@@ -113,7 +113,7 @@ export function Toolbar({ editor, onImageClick }: ToolbarProps) {
   const openLinkDialog = useCallback(() => {
     if (!editor) return;
     if (editor.isActive("link")) {
-      // Toggle off — remove the link
+      // Toggle off: remove the link
       editor.chain().focus().unsetLink().run();
       return;
     }

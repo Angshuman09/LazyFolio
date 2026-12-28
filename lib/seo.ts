@@ -20,9 +20,9 @@ export function getSiteUrl(): string {
 export const SITE_NAME = "Lazyfolio";
 export const SITE_TAGLINE = "Free Portfolio Builder for Developers & Creators";
 export const SITE_DEFAULT_TITLE =
-  "Lazyfolio — Free Portfolio Builder for Developers, Designers & Creators";
+  "Lazyfolio | Free Portfolio Builder for Developers, Designers & Creators";
 export const SITE_DESCRIPTION =
-  "Build and launch a clean, fast developer portfolio website in minutes — free templates, custom subdomain (yourname.lazyfolio.me), built-in blog, and privacy-friendly analytics.";
+  "Build and launch a clean, fast developer portfolio website in minutes: free templates, custom subdomain (yourname.lazyfolio.me), built-in blog, and privacy-friendly analytics.";
 export const SITE_OG_IMAGE = "/graphview.webp";
 export const SITE_OG_IMAGE_WIDTH = 2940;
 export const SITE_OG_IMAGE_HEIGHT = 1684;

@@ -64,7 +64,7 @@ const Navbar = () => {
         "sticky top-0 z-50 bg-(--lf-bg)/80 backdrop-blur-xl px-6 md:px-12 transition-all duration-300"}
     >
       <div className="max-w-7xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center py-3.5">
-        {/* Left — primary nav (desktop only) */}
+        {/* Left: primary nav (desktop only) */}
         <ul className="hidden md:flex items-center gap-1 text-[0.8rem] text-(--lf-muted) font-medium tracking-wide">
           {NAV_LEFT.map((item) => (
             <li key={item.label}>
@@ -80,7 +80,7 @@ const Navbar = () => {
         {/* Mobile spacer keeps the logo centered in the grid */}
         <span className="md:hidden" />
 
-        {/* Center — wordmark (true center via grid, no absolute) */}
+        {/* Center: wordmark (true center via grid, no absolute) */}
         <span
           onClick={() => router.push("/")}
           className="lf-focus rounded-sm font-serif-display cursor-pointer text-[1.3rem] font-medium tracking-tight select-none hover:opacity-75 transition-opacity duration-150"
@@ -88,7 +88,7 @@ const Navbar = () => {
           Lazyfolio
         </span>
 
-        {/* Right — actions */}
+        {/* Right: actions */}
         <div className="hidden md:flex items-center justify-end gap-3">
           <TooltipProvider delayDuration={200}>
             <Tooltip>
@@ -105,7 +105,7 @@ const Navbar = () => {
                     className="h-3.5 w-3.5 group-hover:fill-(--lf-accent-text) group-hover:text-(--lf-accent-text)"
                   />
                   <span className="">
-                    {stars !== null ? stars.toLocaleString() : "—"}
+                    {stars !== null ? stars.toLocaleString() : "-"}
                   </span>
                 </Link>
               </TooltipTrigger>

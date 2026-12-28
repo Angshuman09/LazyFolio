@@ -48,7 +48,7 @@ export const auth = betterAuth({
   session: {
     cookieCache: {
       enabled: true,
-      maxAge: 5 * 60, // 5 minutes — keeps most session checks off Redis & PG
+      maxAge: 5 * 60, // 5 minutes; keeps most session checks off Redis & PG
     },
   },
   emailAndPassword: {

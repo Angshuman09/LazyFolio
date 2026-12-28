@@ -76,7 +76,7 @@ Lazyfolio is directly inspired by two products that got the philosophy right.
 
 [Linktree](https://linktr.ee) proved that a single shareable link page has enormous value for creators. Lazyfolio extends that idea with portfolio sections, project showcases, and a blogging layer built in from the start.
 
-[Bear Blog](https://bearblog.dev) demonstrated that a writing platform doesn't need to be complicated — clean, fast, and focused on the words. Lazyfolio borrows that same spirit for its built-in blog.
+[Bear Blog](https://bearblog.dev) demonstrated that a writing platform doesn't need to be complicated: clean, fast, and focused on the words. Lazyfolio borrows that same spirit for its built-in blog.
 
 ---
 

@@ -78,7 +78,7 @@ export default function Hero({
   const rawName = name || textValue(profile?.name) || textValue(user?.name);
   const tagline = textValue(profile?.tagline);
 
-  // Only show an X handle when the user added an X/Twitter link — never invent one
+  // Only show an X handle when the user added an X/Twitter link; never invent one
   const links = normalizeLinks(profile?.links);
   const xLink = links.find(
     (l) =>
@@ -102,7 +102,7 @@ export default function Hero({
       {/* PFP & Handle / Name arranged horizontally */}
       <div className="flex items-center gap-4 sm:gap-5">
         {/* Fixed-size slot: the wrapper markup never depends on `avatar`, only
-            HydratedImage (null until mounted) reads it — so a cached page
+            HydratedImage (null until mounted) reads it, so a cached page
             snapshot can't disagree with the client at hydration time. */}
         {rawName && (
           <div className="relative flex w-14 h-14 sm:w-16 sm:h-16 items-center justify-center overflow-hidden rounded-xl border border-neutral-800 ring-1 ring-white/10 shrink-0 bg-neutral-900 text-neutral-300 font-mono text-base shadow-sm">

@@ -43,7 +43,7 @@ const Hero = ({
         )}
 
         <div className="flex-1 min-w-0">
-          {/* Name — indigo */}
+          {/* Name: indigo */}
           {name && (
             <h1
               className="text-[28px] sm:text-[32px] font-bold leading-tight text-[#333333] font-serif-display tracking-wide"

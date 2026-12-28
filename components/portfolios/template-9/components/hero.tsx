@@ -31,7 +31,7 @@ const Hero = ({
         </div>
       )}
 
-      {/* HUGE serif name — the signature element */}
+      {/* HUGE serif name: the signature element */}
       <h1
         className="
         font-sans-body

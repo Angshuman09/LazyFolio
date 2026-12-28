@@ -82,7 +82,7 @@ const Experience = ({
                           className="shrink-0 select-none mt-[3px] text-[10px]"
                           style={{ color: "#B5A898" }}
                         >
-                          —
+                          -
                         </span>
                         <span>{bullet}</span>
                       </li>

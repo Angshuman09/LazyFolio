@@ -76,7 +76,7 @@ export default function Experience({
                       className="flex items-start gap-2.5 text-[13.5px] text-neutral-400 leading-relaxed"
                     >
                       <span className="text-neutral-600 shrink-0 select-none mt-1 text-[10px]">
-                        —
+                        -
                       </span>
                       <span>{bullet}</span>
                     </li>

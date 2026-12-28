@@ -29,12 +29,12 @@ export function Template11({
   const bookCallLink = getBookCallLink(profile);
 
   return (
-    /* Light blue-gray page — white document card inside */
+    /* Light blue-gray page: white document card inside */
     <main
       className="min-h-screen antialiased py-8 sm:py-14 print:py-0 print:bg-white"
       style={{ background: "#E8EDF4" }}
     >
-      {/* Nav — outside the card, top of page, hidden when printing */}
+      {/* Nav: outside the card, top of page, hidden when printing */}
       <div
         className="max-w-[780px] mx-auto px-6 mb-5 print:hidden"
       >
@@ -74,7 +74,7 @@ export function Template11({
               {/* Two-column body */}
               <div className="flex flex-col sm:flex-row gap-8 sm:gap-12">
 
-                {/* RIGHT content — full section layout */}
+                {/* RIGHT content: full section layout */}
                 <div className="flex-1 min-w-0">
                   <Experience profile={profile} showAll={false} basePath={basePath} />
                   <Projects profile={profile} showAll={false} basePath={basePath} />
