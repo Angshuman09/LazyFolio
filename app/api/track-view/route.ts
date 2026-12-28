@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { checkRateLimit } from "@/lib/redis";
 
 export async function POST(req: NextRequest) {
   try {
@@ -21,6 +22,14 @@ export async function POST(req: NextRequest) {
     const ip =
       req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
       req.headers.get("x-real-ip");
+
+    if (ip) {
+      const { allowed } = await checkRateLimit(`lf:rl:view:${ip}:${profileId}`, 30, 60);
+      if (!allowed) {
+        return NextResponse.json({ ok: true, rateLimited: true });
+      }
+    }
+
     const country = req.headers.get("x-vercel-ip-country");
     const userAgent = req.headers.get("user-agent");
 

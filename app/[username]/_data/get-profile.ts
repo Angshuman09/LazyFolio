@@ -3,6 +3,7 @@ import { cacheLife, cacheTag } from "next/cache";
 import { prisma } from "@/lib/prisma";
 import { publicProfileSelect } from "@/lib/constants/sections";
 import { parseSkill } from "@/lib/utils/skills";
+import { isValidUsername } from "@/lib/utils/username";
 import {
   getProfileFromMemoryCache,
   setProfileInMemoryCache,
@@ -30,6 +31,8 @@ export const getProfileByUsername = cache(async (username: string) => {
   "use cache";
   cacheLife("days");
   cacheTag("profile", `profile-${username}`);
+
+  if (!isValidUsername(username)) return null;
 
   const cached = getProfileFromMemoryCache<PublicProfile>(username);
   if (cached) return cached;

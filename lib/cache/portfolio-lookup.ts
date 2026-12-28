@@ -15,6 +15,12 @@
 
 import { prisma } from "@/lib/prisma";
 import {
+  deleteUsernameFromRedis,
+  getUsernameExistsFromRedis,
+  isRedisConfigured,
+  setUsernameExistsInRedis,
+} from "@/lib/redis";
+import {
   isUsernameFilterSeedFresh,
   markUsernameFilterSeeded,
   registerUsernameInFilter,
@@ -111,15 +117,25 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
   }
   if (cached) cache.delete(key);
 
-  // Start (once) the background seed that lets the bloom filter answer
-  // "definitely does not exist" without touching PostgreSQL.
-  ensureUsernameFilterSeeded();
+  // Check shared L2 Redis cache before touching PostgreSQL or seeding the
+  // per-instance bloom filter (saves DB roundtrips across serverless instances).
+  if (isRedisConfigured()) {
+    const redisExists = await getUsernameExistsFromRedis(key);
+    if (redisExists !== null) {
+      remember(key, redisExists);
+      return redisExists;
+    }
+  } else {
+    // Start (once) the background seed that lets the bloom filter answer
+    // "definitely does not exist" without touching PostgreSQL.
+    ensureUsernameFilterSeeded();
 
-  // Bloom miss with a fully seeded filter: the profile cannot exist. Skipped
-  // before the Map write on purpose — scanner/typo traffic would otherwise
-  // flood the bounded 1,000-entry Map and evict real cached positives.
-  if (usernameDefinitelyAbsent(key)) {
-    return false;
+    // Bloom miss with a fully seeded filter: the profile cannot exist. Skipped
+    // before the Map write on purpose — scanner/typo traffic would otherwise
+    // flood the bounded 1,000-entry Map and evict real cached positives.
+    if (usernameDefinitelyAbsent(key)) {
+      return false;
+    }
   }
 
   // Collapse concurrent lookups for the same username (RSC + prefetch).
@@ -134,6 +150,7 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
       });
       const exists = Boolean(profile);
       remember(key, exists);
+      void setUsernameExistsInRedis(key, exists);
       return exists;
     } catch (error) {
       console.error(`[proxy] Could not resolve portfolio "${key}"`, error);
@@ -149,5 +166,7 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
 
 export function invalidatePortfolioLookup(username?: string | null) {
   if (!username) return;
-  cache.delete(username.trim().toLowerCase());
+  const key = username.trim().toLowerCase();
+  cache.delete(key);
+  void deleteUsernameFromRedis(key);
 }

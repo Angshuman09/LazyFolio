@@ -8,7 +8,6 @@ export function revalidateProfile(username?: string | null) {
     invalidateProfileMemoryCache(username);
     invalidatePortfolioLookup(username);
     registerUsernameInFilter(username);
-    revalidateTag("profile", "max");
     revalidateTag(`profile-${username}`, "max");
     // Public blog pages are cached under the "blog" tag (see
     // app/[username]/blogs/[slug]/page.tsx) and embed profile data, so they

@@ -3,6 +3,7 @@ import { prismaAdapter } from "better-auth/adapters/prisma";
 import { emailOTP } from "better-auth/plugins";
 import { prisma } from "../prisma";
 import { sendOtpEmail } from "../email/email-service";
+import { betterAuthSecondaryStorage } from "../redis";
 
 function isValidConfig(val?: string) {
   if (!val) return false;
@@ -41,6 +42,15 @@ export const auth = betterAuth({
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
+  ...(betterAuthSecondaryStorage
+    ? { secondaryStorage: betterAuthSecondaryStorage }
+    : {}),
+  session: {
+    cookieCache: {
+      enabled: true,
+      maxAge: 5 * 60, // 5 minutes — keeps most session checks off Redis & PG
+    },
+  },
   emailAndPassword: {
     enabled: true,
     requireEmailVerification: false,
