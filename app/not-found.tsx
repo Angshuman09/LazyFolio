@@ -1,26 +1,77 @@
-import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Loupe } from "@lucasmarkes/hairline/react";
 import { getMainSiteUrl } from "@/lib/utils/public-url";
 
-const figureTheme = {
-  "--hairline-plate": "var(--lf-bg)",
-  "--hairline-hi": "var(--lf-accent-text)",
-  "--hairline-edge": "color-mix(in srgb, var(--lf-ink) 45%, var(--lf-bg))",
-  "--hairline-mid": "color-mix(in srgb, var(--lf-ink) 24%, var(--lf-bg))",
-  "--hairline-lo": "color-mix(in srgb, var(--lf-ink) 10%, var(--lf-bg))",
-} as CSSProperties;
+function LoupeSvg() {
+  return (
+    <svg
+      viewBox="0 0 240 160"
+      fill="none"
+      role="img"
+      aria-label="A magnifying loupe over a blank ruled sheet"
+      className="w-60 h-auto"
+    >
+      {/* Ruled sheet */}
+      <rect
+        x="46"
+        y="24"
+        width="136"
+        height="112"
+        rx="10"
+        fill="var(--lf-bg)"
+        stroke="color-mix(in srgb, var(--lf-ink) 32%, var(--lf-bg))"
+        strokeWidth="1.2"
+      />
+      <line x1="66" y1="50" x2="162" y2="50" stroke="color-mix(in srgb, var(--lf-ink) 14%, var(--lf-bg))" strokeWidth="1" />
+      <line x1="66" y1="68" x2="162" y2="68" stroke="color-mix(in srgb, var(--lf-ink) 14%, var(--lf-bg))" strokeWidth="1" />
+      <line x1="66" y1="86" x2="162" y2="86" stroke="color-mix(in srgb, var(--lf-ink) 14%, var(--lf-bg))" strokeWidth="1" />
+      <line x1="66" y1="104" x2="162" y2="104" stroke="color-mix(in srgb, var(--lf-ink) 14%, var(--lf-bg))" strokeWidth="1" />
+      <line x1="66" y1="122" x2="128" y2="122" stroke="color-mix(in srgb, var(--lf-ink) 14%, var(--lf-bg))" strokeWidth="1" />
+      {/* Magnifying loupe */}
+      <circle
+        cx="132"
+        cy="82"
+        r="34"
+        fill="var(--lf-bg)"
+        fillOpacity="0.88"
+        stroke="var(--lf-accent-text)"
+        strokeWidth="1.5"
+      />
+      <circle
+        cx="132"
+        cy="82"
+        r="27"
+        stroke="color-mix(in srgb, var(--lf-ink) 22%, var(--lf-bg))"
+        strokeWidth="1"
+        strokeDasharray="3 3"
+      />
+      {/* Handle */}
+      <line
+        x1="156"
+        y1="106"
+        x2="188"
+        y2="138"
+        stroke="color-mix(in srgb, var(--lf-ink) 45%, var(--lf-bg))"
+        strokeWidth="3.2"
+        strokeLinecap="round"
+      />
+      <line
+        x1="156"
+        y1="106"
+        x2="188"
+        y2="138"
+        stroke="var(--lf-accent-text)"
+        strokeWidth="1.2"
+        strokeLinecap="round"
+      />
+    </svg>
+  );
+}
 
 export default function NotFound() {
   return (
     <main className="font-sans-body min-h-screen bg-(--lf-bg) text-(--lf-ink) flex items-center justify-center px-5 sm:px-8">
       <section className="max-w-xl mx-auto text-center flex flex-col items-center">
-        <Loupe
-          play
-          intensity={0.6}
-          label="A magnifying loupe over a blank ruled sheet"
-          style={{ width: 240, ...figureTheme }}
-        />
+        <LoupeSvg />
 
         <p className="mt-8 mb-4 font-mono text-[0.72rem] tracking-[0.3em] text-(--lf-accent-text) uppercase">
           404

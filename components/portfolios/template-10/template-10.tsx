@@ -43,7 +43,7 @@ export function Template10({
       style={{
         background: "#FFFCF9",
         color: "#0F0F0F",
-        fontFamily: "'DM Sans', system-ui, -apple-system, sans-serif",
+        fontFamily: "var(--font-dm-sans), 'DM Sans', system-ui, -apple-system, sans-serif",
       }}
     >
       <div className="max-w-160 mx-auto px-6 py-12 sm:py-16">

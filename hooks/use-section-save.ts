@@ -29,14 +29,12 @@ export function useSectionSave(
   section: DashboardSection,
   { isDirty, onSave, onDiscard }: UseSectionSaveOptions,
 ) {
-  const {
-    markDirty,
-    markClean,
-    startSaving,
-    finishSaving,
-    failSaving,
-    clearError,
-  } = useSaveStore();
+  const markDirty = useSaveStore((s) => s.markDirty);
+  const markClean = useSaveStore((s) => s.markClean);
+  const startSaving = useSaveStore((s) => s.startSaving);
+  const finishSaving = useSaveStore((s) => s.finishSaving);
+  const failSaving = useSaveStore((s) => s.failSaving);
+  const clearError = useSaveStore((s) => s.clearError);
 
   const isSaving = useSaveStore((s) => s.savingItems.has(section));
   const error = useSaveStore((s) => s.errors.get(section));

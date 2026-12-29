@@ -81,12 +81,12 @@ const Navbar = () => {
         <span className="md:hidden" />
 
         {/* Center: wordmark (true center via grid, no absolute) */}
-        <span
-          onClick={() => router.push("/")}
+        <Link
+          href="/"
           className="lf-focus rounded-sm font-serif-display cursor-pointer text-[1.3rem] font-medium tracking-tight select-none hover:opacity-75 transition-opacity duration-150"
         >
           Lazyfolio
-        </span>
+        </Link>
 
         {/* Right: actions */}
         <div className="hidden md:flex items-center justify-end gap-3">
@@ -136,10 +136,10 @@ const Navbar = () => {
           ) : session?.user ? (
             <>
               <Button
-                onClick={() => router.push("/dashboard")}
+                asChild
                 className="lf-focus bg-(--lf-ink) text-(--lf-surface) rounded-full h-9 px-5 hover:cursor-pointer text-[0.8rem] font-semibold hover:opacity-80 transition-opacity flex items-center gap-1.5"
               >
-                Dashboard
+                <Link href="/dashboard">Dashboard</Link>
               </Button>
               <TooltipProvider delayDuration={200}>
                 <Tooltip>
@@ -168,8 +168,8 @@ const Navbar = () => {
               )}
             </>
           ) : (
-            <button
-              onClick={() => router.push("/auth")}
+            <Link
+              href="/auth"
               className="lf-focus group bg-(--lf-ink) cursor-pointer rounded-full text-(--lf-surface) text-[0.8rem] font-semibold pl-4 pr-1.5 py-2 hover:opacity-85 transition-opacity flex items-center gap-2"
             >
               Get started
@@ -179,7 +179,7 @@ const Navbar = () => {
           >
             ↗
           </span>
-            </button>
+            </Link>
           )}
         </div>
 
@@ -234,25 +234,21 @@ const Navbar = () => {
         {isPending ? (
           <div className="mt-1 h-11 w-full bg-stone-200 dark:bg-zinc-800 animate-pulse rounded-full" />
         ) : session?.user ? (
-          <button
-            onClick={() => {
-              setMenuOpen(false);
-              router.push("/dashboard");
-            }}
-            className="lf-focus mt-1 text-sm font-semibold bg-(--lf-ink) text-(--lf-surface) px-3 py-3 rounded-full hover:opacity-85 transition-opacity"
+          <Link
+            href="/dashboard"
+            onClick={() => setMenuOpen(false)}
+            className="lf-focus mt-1 text-center text-sm font-semibold bg-(--lf-ink) text-(--lf-surface) px-3 py-3 rounded-full hover:opacity-85 transition-opacity"
           >
             Dashboard
-          </button>
+          </Link>
         ) : (
-          <button
-            onClick={() => {
-              setMenuOpen(false);
-              router.push("/auth");
-            }}
-            className="lf-focus mt-1 text-sm font-semibold bg-(--lf-ink) text-(--lf-surface) px-3 py-3 rounded-full hover:opacity-85 transition-opacity"
+          <Link
+            href="/auth"
+            onClick={() => setMenuOpen(false)}
+            className="lf-focus mt-1 text-center text-sm font-semibold bg-(--lf-ink) text-(--lf-surface) px-3 py-3 rounded-full hover:opacity-85 transition-opacity"
           >
             Get started
-          </button>
+          </Link>
         )}
       </div>
     </nav>

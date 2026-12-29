@@ -19,8 +19,10 @@ export function useCreateBlogs(){
             return payload;
         },
         onSuccess: async () => {
-            await queryClient.invalidateQueries({ queryKey: ["profile"] });
-            await queryClient.invalidateQueries({ queryKey: ["subscription"] });
+            await Promise.all([
+                queryClient.invalidateQueries({ queryKey: ["profile"] }),
+                queryClient.invalidateQueries({ queryKey: ["subscription"] }),
+            ]);
         }
     });
 

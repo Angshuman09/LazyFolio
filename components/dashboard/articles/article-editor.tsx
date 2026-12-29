@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
 import { useRouter } from "next/navigation";
 import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -12,8 +13,6 @@ import { authClient } from "@/lib/auth/auth-client";
 import { useGetSubscription } from "@/hooks/subscription";
 import { editorExtensions } from "@/components/dashboard/blogs/tiptap/extensions";
 import { Toolbar } from "@/components/dashboard/blogs/tiptap/Toolbar";
-import { SupportMeModal } from "@/components/dashboard/support-me-modal";
-import { DeleteImageModal } from "@/components/dashboard/delete-image-modal";
 import {
   isTiptapJson,
   isArticleContentEmpty,
@@ -25,6 +24,22 @@ import {
   ALLOWED_IMAGE_TYPES,
   MAX_IMAGE_SIZE_BYTES,
 } from "@/lib/constants/uploads";
+
+const SupportMeModal = dynamic(
+  () =>
+    import("@/components/dashboard/support-me-modal").then(
+      (m) => m.SupportMeModal,
+    ),
+  { ssr: false },
+);
+
+const DeleteImageModal = dynamic(
+  () =>
+    import("@/components/dashboard/delete-image-modal").then(
+      (m) => m.DeleteImageModal,
+    ),
+  { ssr: false },
+);
 
 interface ArticleData {
   id: string;
@@ -960,30 +975,20 @@ export function ArticleEditor({
         </div>
       </div>
 
-      <DeleteImageModal
-        isOpen={Boolean(imageToDelete)}
-        image={imageToDelete}
-        isDeleting={isDeletingImage}
-        onClose={() => {
-          if (!isDeletingImage) setImageToDelete(null);
-        }}
-        onConfirm={() => void confirmDeleteImage()}
-      />
+      {imageToDelete && (
+        <DeleteImageModal
+          isOpen={true}
+          image={imageToDelete}
+          isDeleting={isDeletingImage}
+          onClose={() => {
+            if (!isDeletingImage) setImageToDelete(null);
+          }}
+          onConfirm={() => void confirmDeleteImage()}
+        />
+      )}
 
       {supportMeOpen && (
-        <SupportMeModal
-          onClose={() => {
-            setSupportMeOpen(false);
-            fetch("/api/subscription?sync=true")
-              .then((r) => r.json())
-              .then(() => {
-                void queryClient.invalidateQueries({
-                  queryKey: ["subscription"],
-                });
-              })
-              .catch(() => {});
-          }}
-        />
+        <SupportMeModal onClose={() => setSupportMeOpen(false)} />
       )}
     </div>
   );

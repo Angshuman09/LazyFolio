@@ -1,23 +1,47 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Template1 } from "@/components/portfolios/template-1/template-1";
-import { Template2 } from "@/components/portfolios/template-2/template-2";
-import { Template3 } from "./template-3/template-3";
-import { Template4 } from "./template-4/template-4";
-import { Template5 } from "./template-5/template-5";
-import { Template6 } from "./template-6/template-6";
-import { Template7 } from "./template-7/template-7";
-import { Template8 } from "./template-8/template-8";
-import { Template9 } from "./template-9/template-9";
-import { Template10 } from "./template-10/template-10";
-import { Template11 } from "./template-11/template-11";
-
+import dynamic from "next/dynamic";
+import type { Template1 as Template1Type } from "@/components/portfolios/template-1/template-1";
 import { PortfolioSection } from "./shared/types";
 import { getAvailableSections } from "./shared/sections";
 import { PortfolioSectionProvider } from "./shared/context/portfolio-section-context";
 
-type Template1Props = Parameters<typeof Template1>[0];
+const Template1 = dynamic(() =>
+  import("@/components/portfolios/template-1/template-1").then((m) => m.Template1),
+);
+const Template2 = dynamic(() =>
+  import("@/components/portfolios/template-2/template-2").then((m) => m.Template2),
+);
+const Template3 = dynamic(() =>
+  import("./template-3/template-3").then((m) => m.Template3),
+);
+const Template4 = dynamic(() =>
+  import("./template-4/template-4").then((m) => m.Template4),
+);
+const Template5 = dynamic(() =>
+  import("./template-5/template-5").then((m) => m.Template5),
+);
+const Template6 = dynamic(() =>
+  import("./template-6/template-6").then((m) => m.Template6),
+);
+const Template7 = dynamic(() =>
+  import("./template-7/template-7").then((m) => m.Template7),
+);
+const Template8 = dynamic(() =>
+  import("./template-8/template-8").then((m) => m.Template8),
+);
+const Template9 = dynamic(() =>
+  import("./template-9/template-9").then((m) => m.Template9),
+);
+const Template10 = dynamic(() =>
+  import("./template-10/template-10").then((m) => m.Template10),
+);
+const Template11 = dynamic(() =>
+  import("./template-11/template-11").then((m) => m.Template11),
+);
+
+type Template1Props = Parameters<typeof Template1Type>[0];
 type TemplateUser = Template1Props["user"];
 type TemplateProfile = Template1Props["profile"] & {
   themeId?: string | null;

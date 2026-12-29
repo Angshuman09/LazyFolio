@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import type { NextRequest } from "next/server";
+import { getSessionCookie } from "better-auth/cookies";
 import {
   USERNAME_PATTERN,
 } from "@/lib/utils/username";
@@ -158,15 +159,13 @@ export async function proxy(request: NextRequest) {
   }
 
   if (isDashboardRoute) {
-    const sessionRes = await fetch(new URL("/api/auth/get-session", request.url), {
-      headers: {
-        cookie: request.headers.get("cookie") || "",
-      },
-    });
+    // Optimistic cookie-presence check only (avoids loopback HTTP fetch to
+    // /api/auth/get-session on every navigation and API call). All protected
+    // API routes still verify the real session and ownership server-side via
+    // verifySession() / verifySessionAndProfile().
+    const sessionCookie = getSessionCookie(request);
 
-    const session = await sessionRes.json().catch(() => null);
-
-    if (!session || !session.user) {
+    if (!sessionCookie) {
       if (pathname.startsWith("/api/")) {
         return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
       }

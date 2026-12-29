@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef } from "react";
+import { useMemo, useRef } from "react";
+import dynamic from "next/dynamic";
 import { Loader2 } from "lucide-react";
 import { SubscriptionBadge } from "@/components/dashboard/articles/subscription-badge";
 import { TemplateRenderer } from "@/components/portfolios/template-renderer";
@@ -16,12 +17,19 @@ import {
 } from "@/components/dashboard/dashboard-skeleton";
 import { parseSkill } from "@/lib/utils/skills";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
-import InsightsPage from "@/components/dashboard/insights/insight";
 import { useDashboardShell } from "@/components/dashboard/shell-context";
 import {
   DashboardMain,
   DashboardPreviewPanel,
 } from "@/components/dashboard/dashboard-content-shell";
+
+const InsightsPage = dynamic(
+  () => import("@/components/dashboard/insights/insight"),
+  {
+    ssr: false,
+    loading: () => <DashboardSkeleton />,
+  },
+);
 
 export default function DashboardPage() {
   const {
@@ -50,8 +58,9 @@ export default function DashboardPage() {
     onSubmitBlogs,
   } = submits;
 
-  const previewProfile = profile
-    ? {
+  const previewProfile = useMemo(() => {
+    if (!profile) return profile;
+    return {
       ...profile,
       links: (profile.links || []).filter((link: { isenable?: boolean | null }) => link.isenable ?? true),
       experiences: (profile.experiences || []).filter(
@@ -104,8 +113,8 @@ export default function DashboardPage() {
         .map(parseSkill)
         .filter((s) => s.isenable && s.value)
         .map((s) => s.value),
-    }
-    : profile;
+    };
+  }, [profile]);
 
   const loading = isProfileLoading || isSessionPending;
 

@@ -10,7 +10,7 @@ const config: TemplateThemeConfig = {
   pageClass:
     "min-h-screen bg-[#07110d] text-[#d7ffe8] antialiased selection:bg-[#2ddf7f]/20 selection:text-[#eafff2]",
   pageStyle: {
-    fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+    fontFamily: "var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
   },
   containerClass: "mx-auto max-w-[680px] px-5 py-10 sm:px-8 sm:py-14",
   quoteClass:

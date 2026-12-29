@@ -1,6 +1,9 @@
 "use client";
 
-import { useCallback, useState, useEffect, useRef } from "react";
+import { useCallback, useMemo, useState, useEffect, useRef } from "react";
+import dynamic from "next/dynamic";
+import Link from "next/link";
+import { useQueryClient } from "@tanstack/react-query";
 import {
   Sun,
   Moon,
@@ -38,21 +41,54 @@ import {
   useTabSwitchGuard,
 } from "@/hooks/use-unsaved-warning";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
-import { SupportMeModal } from "@/components/dashboard/support-me-modal";
 import { useDashboardSubmits } from "@/hooks/use-dashboard-submits";
-import { TemplatePickerModal } from "@/components/dashboard/template-picker-modal";
-import { UnsavedChangesModal } from "@/components/dashboard/unsaved-changes-modal";
 import GlobalSaveButton from "@/components/dashboard/global-save-button";
 import {
   DashboardShellProvider,
   type DashboardShellValue,
 } from "@/components/dashboard/shell-context";
 
+const SupportMeModal = dynamic(
+  () =>
+    import("@/components/dashboard/support-me-modal").then(
+      (m) => m.SupportMeModal,
+    ),
+  { ssr: false },
+);
+
+const TemplatePickerModal = dynamic(
+  () =>
+    import("@/components/dashboard/template-picker-modal").then(
+      (m) => m.TemplatePickerModal,
+    ),
+  { ssr: false },
+);
+
+const UnsavedChangesModal = dynamic(
+  () =>
+    import("@/components/dashboard/unsaved-changes-modal").then(
+      (m) => m.UnsavedChangesModal,
+    ),
+  { ssr: false },
+);
+
 function getPreviewSectionForTab(tab: Tab): PortfolioSection {
   if (tab === "experience") return "experience";
   if (tab === "projects") return "projects";
   if (tab === "blogs" || tab === "articles") return "blogs";
   return "home";
+}
+
+function NavDirtyDot({ section }: { section: DashboardSection }) {
+  const isDirty = useSaveStore((s) => s.dirtyItems.has(section));
+  const hasError = useSaveStore((s) => s.errors.has(section));
+  if (!isDirty) return null;
+  return (
+    <span
+      className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasError ? "bg-(--lf-accent-text)" : "bg-(--lf-accent-text) animate-pulse"}`}
+      title={hasError ? "Save error" : "Unsaved changes"}
+    />
+  );
 }
 
 /**
@@ -104,6 +140,7 @@ export default function DashboardShellLayout({
 
   const { data: session, isPending } = authClient.useSession();
   const { data: profile, isLoading } = useGetUserProfile(session?.user?.id);
+  const queryClient = useQueryClient();
   const {
     data: subData,
     isLoading: isSubLoading,
@@ -122,12 +159,21 @@ export default function DashboardShellLayout({
       }
       if (params.get("checkout") === "success") {
         toast.success("Payment completed! Updating your subscription...", { id: "checkout-success" });
-        fetch("/api/subscription?checkout=success").then(() => refetchSub());
+        fetch("/api/subscription?checkout=success")
+          .then((res) => (res.ok ? res.json() : null))
+          .then((data) => {
+            if (data) {
+              queryClient.setQueryData(["subscription"], data);
+            } else {
+              void refetchSub();
+            }
+          })
+          .catch(() => void refetchSub());
         const newUrl = window.location.pathname + (urlTab ? `?tab=${urlTab}` : "");
         window.history.replaceState({}, "", newUrl);
       }
     }
-  }, [changeTab, refetchSub]);
+  }, [changeTab, queryClient, refetchSub]);
 
   useEffect(() => {
     if (!session && !isPending) {
@@ -213,7 +259,6 @@ export default function DashboardShellLayout({
   } = useDashboardSubmits({
     profile,
     session,
-    refetchSub,
     setIsSaving,
     onTemplateApplied: () => setTemplateOpen(false),
   });
@@ -231,33 +276,59 @@ export default function DashboardShellLayout({
     dirtyLabel,
   } = useTabSwitchGuard(tab, (newTab) => changeTab(newTab as Tab), profile?.id);
 
-  const dirtyItems = useSaveStore((s) => s.dirtyItems);
-  const errors = useSaveStore((s) => s.errors);
-
-  const shell: DashboardShellValue = {
-    session,
-    isSessionPending: isPending,
-    profile,
-    isProfileLoading: isLoading,
-    subData,
-    isSubLoading,
-    tab,
-    changeTab,
-    previewSection,
-    setPreviewSection,
-    isPreviewCollapsed,
-    togglePreview,
-    setSupportMeOpen,
-    username,
-    submits: {
+  const submits = useMemo(
+    () => ({
       onProfileSubmit,
       onLinksSubmit,
       onExperienceSubmit,
       onSubmitProjects,
       onSubmitSkills,
       onSubmitBlogs,
-    },
-  };
+    }),
+    [
+      onProfileSubmit,
+      onLinksSubmit,
+      onExperienceSubmit,
+      onSubmitProjects,
+      onSubmitSkills,
+      onSubmitBlogs,
+    ],
+  );
+
+  const shell: DashboardShellValue = useMemo(
+    () => ({
+      session,
+      isSessionPending: isPending,
+      profile,
+      isProfileLoading: isLoading,
+      subData,
+      isSubLoading,
+      tab,
+      changeTab,
+      previewSection,
+      setPreviewSection,
+      isPreviewCollapsed,
+      togglePreview,
+      setSupportMeOpen,
+      username,
+      submits,
+    }),
+    [
+      session,
+      isPending,
+      profile,
+      isLoading,
+      subData,
+      isSubLoading,
+      tab,
+      changeTab,
+      previewSection,
+      isPreviewCollapsed,
+      togglePreview,
+      username,
+      submits,
+    ],
+  );
 
   return (
     <DashboardShellProvider value={shell}>
@@ -290,12 +361,12 @@ export default function DashboardShellLayout({
               </Tooltip>
             </TooltipProvider>
 
-            <span
-              onClick={() => router.push("/")}
+            <Link
+              href="/"
               className="font-serif-display text-[1.15rem] font-normal tracking-tight text-(--lf-ink) select-none cursor-pointer"
             >
               Lazyfolio
-            </span>
+            </Link>
             <div className="hidden sm:flex items-center gap-1.25 text-[0.75rem] text-(--lf-muted) ml-1">
               <ChevronRight size={11} className="opacity-35" />
               <span className="text-(--lf-ink) font-medium">
@@ -428,8 +499,6 @@ export default function DashboardShellLayout({
             >
               {NAV.map((n) => {
                 const isDisabled = !profile?.username && n.id !== "profile";
-                const isDirty = n.id !== "insights" && dirtyItems.has(n.id as DashboardSection);
-                const hasError = n.id !== "insights" && errors.has(n.id as DashboardSection);
 
                 return (
                   <button
@@ -452,12 +521,8 @@ export default function DashboardShellLayout({
                     }}
                   >
                     <span className="flex-1">{n.label}</span>
-                    {isDirty && (
-                      <span
-                        className={`w-1.5 h-1.5 rounded-full shrink-0 ${hasError ? "bg-(--lf-accent-text)" : "bg-(--lf-accent-text) animate-pulse"
-                          }`}
-                        title={hasError ? "Save error" : "Unsaved changes"}
-                      />
+                    {n.id !== "insights" && (
+                      <NavDirtyDot section={n.id as DashboardSection} />
                     )}
                   </button>
                 );

@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { useQueryClient } from "@tanstack/react-query";
 import {
   useFieldArray,
   useForm,
@@ -121,8 +120,6 @@ export default function BlogsForm({
     keyName: "fieldId",
   });
 
-  const queryClient = useQueryClient();
-
   useEffect(() => {
     if (!profile?.id) {
       return;
@@ -158,10 +155,7 @@ export default function BlogsForm({
     if (isArticleMode) {
       router.prefetch("/new-story");
     }
-    if (isArticleMode && profile?.id) {
-      void queryClient.invalidateQueries({ queryKey: ["profile"] });
-    }
-  }, [isArticleMode, profile?.id, queryClient, router]);
+  }, [isArticleMode, router]);
 
   const handleOpenEditor = (idx: number) => {
     const blog = getValues(`blogs.${idx}`);

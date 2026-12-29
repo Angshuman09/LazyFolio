@@ -1,11 +1,9 @@
 "use client";
 
-import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { motion } from "motion/react";
 
 const CTA = () => {
-  const router = useRouter();
-
   return (
     <section
       aria-label="Call to action"
@@ -39,8 +37,8 @@ const CTA = () => {
           Create a beautiful portfolio, share your favorite links, and publish blogs, all from a single page.
         </motion.p>
 
-        <button
-          onClick={() => router.push("/auth")}
+        <Link
+          href="/auth"
           aria-label="Start building your portfolio for free"
           className="group inline-flex rounded-full items-center gap-2 bg-(--lf-ink) text-(--lf-bg) border border-(--lf-ink) text-[0.88rem] font-semibold px-6 py-3.5 cursor-pointer"
         >
@@ -51,7 +49,7 @@ const CTA = () => {
           >
             ↗
           </span>
-        </button>
+        </Link>
       </motion.div>
     </section>
   );

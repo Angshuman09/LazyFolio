@@ -14,7 +14,7 @@ const articleStyle: BlogArticleStyle = {
 };
 
 const pageStyle = {
-  fontFamily: "'DM Sans', system-ui, sans-serif",
+  fontFamily: "var(--font-dm-sans), 'DM Sans', system-ui, sans-serif",
 };
 
 export function Template6Blog({ profile, blog }: BlogPageProps) {

@@ -1,49 +1,35 @@
-"use client";
-
-import { MaskedHeading } from "@/components/ui/masked-heading";
-
 /**
- * Giant footer wordmark. The glyphs are filled with a soft light-gray
- * gradient that dissolves into the footer surface at the bottom; no
- * entrance animation, no canvas.
+ * Giant footer wordmark. Pure CSS Server Component (no client JS, no rAF loop,
+ * no permanent compositor layer). The glyphs are filled with a soft gradient
+ * that dissolves into the footer surface at the bottom.
  */
 const FooterWordmark = () => {
   return (
-    <MaskedHeading
-      text="Lazyfolio"
-      align="left"
-      weight={800}
-      tracking={0}
-      lineHeight={0.85}
-      // same sizing as the old clamp(80px, 18vw, 220px)
-      textScale={0.18}
-      minTextSize={80}
-      maxTextSize={220}
-      reveal="none"
-      trigger="mount"
-      parallax={0}
-      drift={0}
+    <div
       aria-hidden="true"
-      className="mt-2 select-none"
+      className="mt-2 select-none overflow-hidden text-left font-extrabold"
       style={{
-        fontFamily: "'DM Sans', 'Helvetica Neue', sans-serif",
+        fontFamily: "var(--font-dm-sans), 'DM Sans', 'Helvetica Neue', sans-serif",
+        fontSize: "clamp(80px, 18vw, 220px)",
+        fontWeight: 800,
+        letterSpacing: 0,
+        lineHeight: 0.85,
         maxHeight: "0.70em",
-        overflow: "hidden",
         paddingLeft: "0.03em",
+        backgroundImage:
+          "linear-gradient(180deg," +
+          " color-mix(in srgb, var(--lf-ink) 14%, var(--lf-surface)) 0%," +
+          " color-mix(in srgb, var(--lf-ink) 12%, var(--lf-surface)) 50%," +
+          " color-mix(in srgb, var(--lf-ink) 5%, var(--lf-surface)) 78%," +
+          " var(--lf-surface) 100%)",
+        WebkitBackgroundClip: "text",
+        backgroundClip: "text",
+        color: "transparent",
+        WebkitTextFillColor: "transparent",
       }}
     >
-      <div
-        className="block h-full w-full"
-        style={{
-          background:
-            "linear-gradient(180deg," +
-            " color-mix(in srgb, var(--lf-ink) 14%, var(--lf-surface)) 0%," +
-            " color-mix(in srgb, var(--lf-ink) 12%, var(--lf-surface)) 50%," +
-            " color-mix(in srgb, var(--lf-ink) 5%, var(--lf-surface)) 78%," +
-            " var(--lf-surface) 100%)",
-        }}
-      />
-    </MaskedHeading>
+      Lazyfolio
+    </div>
   );
 };
 

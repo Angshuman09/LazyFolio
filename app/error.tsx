@@ -1,17 +1,55 @@
 "use client";
 
 import { useEffect } from "react";
-import type { CSSProperties } from "react";
 import Link from "next/link";
-import { Stack } from "@lucasmarkes/hairline/react";
 
-const figureTheme = {
-  "--hairline-plate": "var(--lf-bg)",
-  "--hairline-hi": "var(--lf-accent-text)",
-  "--hairline-edge": "color-mix(in srgb, var(--lf-ink) 45%, var(--lf-bg))",
-  "--hairline-mid": "color-mix(in srgb, var(--lf-ink) 24%, var(--lf-bg))",
-  "--hairline-lo": "color-mix(in srgb, var(--lf-ink) 10%, var(--lf-bg))",
-} as CSSProperties;
+function CallStackSvg() {
+  return (
+    <svg
+      viewBox="0 0 240 168"
+      fill="none"
+      role="img"
+      aria-label="A call stack with one frame lifted out"
+      className="w-60 h-auto"
+    >
+      {/* Bottom frame */}
+      <polygon
+        points="120,104 204,126 120,148 36,126"
+        fill="var(--lf-bg)"
+        stroke="color-mix(in srgb, var(--lf-ink) 24%, var(--lf-bg))"
+        strokeWidth="1.2"
+      />
+      {/* Second frame */}
+      <polygon
+        points="120,82 204,104 120,126 36,104"
+        fill="var(--lf-bg)"
+        stroke="color-mix(in srgb, var(--lf-ink) 32%, var(--lf-bg))"
+        strokeWidth="1.2"
+      />
+      {/* Third frame */}
+      <polygon
+        points="120,60 204,82 120,104 36,82"
+        fill="var(--lf-bg)"
+        stroke="color-mix(in srgb, var(--lf-ink) 45%, var(--lf-bg))"
+        strokeWidth="1.2"
+      />
+      {/* Ruled lines on third frame */}
+      <line x1="88" y1="84" x2="150" y2="70" stroke="color-mix(in srgb, var(--lf-ink) 16%, var(--lf-bg))" strokeWidth="1" />
+      <line x1="100" y1="90" x2="162" y2="76" stroke="color-mix(in srgb, var(--lf-ink) 12%, var(--lf-bg))" strokeWidth="1" />
+      {/* Dashed guide connecting lifted frame */}
+      <line x1="120" y1="60" x2="120" y2="44" stroke="var(--lf-accent-text)" strokeWidth="1" strokeDasharray="3 3" opacity="0.65" />
+      {/* Lifted / broken frame */}
+      <polygon
+        points="120,18 204,40 120,62 36,40"
+        fill="color-mix(in srgb, var(--lf-accent-text) 8%, var(--lf-bg))"
+        stroke="var(--lf-accent-text)"
+        strokeWidth="1.4"
+      />
+      <line x1="92" y1="40" x2="148" y2="30" stroke="var(--lf-accent-text)" strokeWidth="1.2" opacity="0.8" />
+      <circle cx="158" cy="40" r="2.2" fill="var(--lf-accent-text)" />
+    </svg>
+  );
+}
 
 export default function Error({
   error,
@@ -28,12 +66,7 @@ export default function Error({
     <main className="bg-(--lf-bg) min-h-screen w-full flex items-center justify-center px-5 sm:px-8">
       <section className="max-w-xl mx-auto text-center flex flex-col items-center">
         {/* A call stack with one frame lifted out: the page that threw */}
-        <Stack
-          play
-          intensity={0.6}
-          label="A call stack with one frame lifted out"
-          style={{ width: 240, ...figureTheme }}
-        />
+        <CallStackSvg />
 
         <h1 className="font-serif-display font-normal text-(--lf-ink) text-4xl sm:text-5xl leading-[1.1] mt-8 mb-5">
           <span className="block">Something broke</span>

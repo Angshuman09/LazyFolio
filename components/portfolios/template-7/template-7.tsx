@@ -8,7 +8,7 @@ const config: TemplateThemeConfig = {
   pageClass:
     "min-h-screen bg-[#fff7ed] text-[#241513] antialiased selection:bg-[#ef4444]/15 selection:text-[#991b1b]",
   pageStyle: {
-    fontFamily: "'DM Sans', var(--font-sans), system-ui, sans-serif",
+    fontFamily: "var(--font-dm-sans), 'DM Sans', var(--font-sans), system-ui, sans-serif",
   },
   containerClass: "mx-auto max-w-[680px] px-5 py-10 sm:px-8 sm:py-14",
   quoteClass:

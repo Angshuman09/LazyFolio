@@ -31,8 +31,7 @@ export function useGetSubscription(enabled: boolean = true) {
       return res.json();
     },
     enabled,
-    staleTime: 0,
-    refetchOnMount: true,
+    staleTime: 5 * 60 * 1000,
   });
 }
 

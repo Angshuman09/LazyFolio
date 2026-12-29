@@ -28,7 +28,7 @@ export function Template6({
     <>
       <main
         className="min-h-screen bg-[#FDF6EC] text-[#1A3D2B]"
-        style={{ fontFamily: "'DM Sans', system-ui, sans-serif", containerType: "inline-size" }}
+        style={{ fontFamily: "var(--font-dm-sans), 'DM Sans', system-ui, sans-serif", containerType: "inline-size" }}
       >
         <div className="max-w-175 mx-auto px-5.5 pt-10 pb-20">
           <PortfolioNavbar

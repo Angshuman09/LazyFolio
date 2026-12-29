@@ -58,13 +58,11 @@ function getErrorMessage(error: unknown, fallbackMessage: string) {
 export function useDashboardSubmits({
   profile,
   session,
-  refetchSub,
   setIsSaving,
   onTemplateApplied,
 }: {
   profile: SubmitsProfile;
   session: SubmitsSession;
-  refetchSub: () => void;
   setIsSaving: (saving: boolean) => void;
   onTemplateApplied?: () => void;
 }) {
@@ -75,7 +73,7 @@ export function useDashboardSubmits({
   const createSkills = useCreateSkills();
   const createBlogs = useCreateBlogs();
 
-  const applyTemplate = (templateId: string) => {
+  const applyTemplate = async (templateId: string) => {
     if (!session?.user?.id || !profile?.username) {
       toast.error("Create your profile before choosing a template.");
       return;
@@ -83,8 +81,8 @@ export function useDashboardSubmits({
 
     setIsSaving(true);
     const toastId = toast.loading("Applying template...");
-    updateProfile.mutate(
-      {
+    try {
+      await updateProfile.mutateAsync({
         userId: session.user.id,
         name: profile.name || session.user.name || "",
         username: profile.username,
@@ -96,25 +94,20 @@ export function useDashboardSubmits({
         banner: profile.banner,
         bookAcall: profile.bookAcall || "",
         themeId: templateId,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Template applied successfully!", { id: toastId });
-          setIsSaving(false);
-          onTemplateApplied?.();
-        },
-        onError: (error) => {
-          toast.error(
-            getErrorMessage(
-              error,
-              "Failed to apply template. Please try again.",
-            ),
-            { id: toastId },
-          );
-          setIsSaving(false);
-        },
-      },
-    );
+      });
+      toast.success("Template applied successfully!", { id: toastId });
+      onTemplateApplied?.();
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          "Failed to apply template. Please try again.",
+        ),
+        { id: toastId },
+      );
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const onProfileSubmit = async (data: ProfileSchema) => {
@@ -125,8 +118,8 @@ export function useDashboardSubmits({
 
     setIsSaving(true);
     const toastId = toast.loading("Saving profile...");
-    updateProfile.mutate(
-      {
+    try {
+      await updateProfile.mutateAsync({
         userId: session.user.id,
         name: data.name,
         username: data.username,
@@ -135,24 +128,20 @@ export function useDashboardSubmits({
         email: data.email,
         bio: data.bio,
         bookAcall: data.bookAcall,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Profile updated successfully!", { id: toastId });
-          setIsSaving(false);
-        },
-        onError: (error) => {
-          toast.error(
-            getErrorMessage(
-              error,
-              "Failed to update profile. Please try again.",
-            ),
-            { id: toastId },
-          );
-          setIsSaving(false);
-        },
-      },
-    );
+      });
+      toast.success("Profile updated successfully!", { id: toastId });
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          "Failed to update profile. Please try again.",
+        ),
+        { id: toastId },
+      );
+      throw error;
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const onLinksSubmit = async (data: LinksSchema) => {
@@ -197,6 +186,7 @@ export function useDashboardSubmits({
         getErrorMessage(error, "Failed to update links. Please try again."),
         { id: toastId },
       );
+      throw error;
     } finally {
       setIsSaving(false);
     }
@@ -301,7 +291,7 @@ export function useDashboardSubmits({
     }
   };
 
-  const onSubmitSkills = (data: SkillsSchema) => {
+  const onSubmitSkills = async (data: SkillsSchema) => {
     setIsSaving(true);
 
     if (!profile?.id) {
@@ -318,28 +308,24 @@ export function useDashboardSubmits({
       .filter((skill) => skill.value);
 
     const toastId = toast.loading("Saving skills...");
-    createSkills.mutate(
-      {
+    try {
+      await createSkills.mutateAsync({
         userId: profile.id,
         skills: formattedSkills,
-      },
-      {
-        onSuccess: () => {
-          toast.success("Skills updated successfully!", { id: toastId });
-          setIsSaving(false);
-        },
-        onError: (error) => {
-          toast.error(
-            getErrorMessage(
-              error,
-              "Failed to update skills. Please try again.",
-            ),
-            { id: toastId },
-          );
-          setIsSaving(false);
-        },
-      },
-    );
+      });
+      toast.success("Skills updated successfully!", { id: toastId });
+    } catch (error) {
+      toast.error(
+        getErrorMessage(
+          error,
+          "Failed to update skills. Please try again.",
+        ),
+        { id: toastId },
+      );
+      throw error;
+    } finally {
+      setIsSaving(false);
+    }
   };
 
   const onSubmitBlogs = async (data: BlogsSchema, type: "INTERNAL" | "EXTERNAL" = "EXTERNAL") => {
@@ -385,9 +371,6 @@ export function useDashboardSubmits({
         type,
         blogs: formattedBlogs,
       });
-      if (isArticleSection) {
-        refetchSub();
-      }
       clearDashboardDraft(isArticleSection ? "articles" : "blogs", profile.id);
       toast.success(isArticleSection ? "Articles updated successfully!" : "Blogs updated successfully!", { id: toastId });
     } catch (error) {
@@ -395,6 +378,7 @@ export function useDashboardSubmits({
         getErrorMessage(error, isArticleSection ? "Failed to update articles. Please try again." : "Failed to update blogs. Please try again."),
         { id: toastId },
       );
+      throw error;
     } finally {
       setIsSaving(false);
     }

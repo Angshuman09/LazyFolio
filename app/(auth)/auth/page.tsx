@@ -331,13 +331,15 @@ export default function AuthPage() {
 
           {/* Back to Home Button */}
           <Button
+            asChild
             variant="ghost"
-            onClick={() => router.push("/")}
             aria-label="Back to home"
             className="text-(--lf-muted) hover:text-(--lf-ink) hover:bg-(--lf-surface) text-xs font-normal h-9 w-9 sm:w-auto p-0 sm:px-3 rounded-full cursor-pointer transition-colors"
           >
-            <ArrowLeft className="h-3.5 w-3.5 sm:mr-1.5" />
-            <span className="hidden sm:inline">Back to home</span>
+            <Link href="/">
+              <ArrowLeft className="h-3.5 w-3.5 sm:mr-1.5" />
+              <span className="hidden sm:inline">Back to home</span>
+            </Link>
           </Button>
         </div>
       </header>

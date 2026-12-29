@@ -1,18 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import * as topojson from "topojson-client";
-import worldData from "world-atlas/countries-110m.json";
-import type { FeatureCollection, Geometry } from "geojson";
-import {
-  ChoroplethChart,
-  ChoroplethFeatureComponent,
-  ChoroplethGraticule,
-  ChoroplethTooltip,
-  type ChoroplethFeature,
-  type ChoroplethFeatureProperties,
-} from "@/components/charts/choropleth";
-import { BarChart2, Globe, ZoomIn, RotateCcw } from "lucide-react";
+import dynamic from "next/dynamic";
+import { BarChart2, Globe, ZoomIn } from "lucide-react";
+
+const CountriesMap = dynamic(
+  () => import("./countries-map").then((m) => m.CountriesMap),
+  {
+    ssr: false,
+    loading: () => (
+      <div className="w-full aspect-16/9 rounded-lg border border-(--lf-border-alpha) bg-(--lf-border-alpha)/40 animate-pulse" />
+    ),
+  },
+);
 
 // ISO 3166-1 alpha-2 to numeric code (used by world-atlas)
 const ISO2_TO_NUMERIC: Record<string, string> = {
@@ -77,20 +77,9 @@ export interface CountriesInsightProps {
 export function CountriesInsight({ countries }: CountriesInsightProps) {
   const [viewMode, setViewMode] = useState<"graph" | "bar">("graph");
 
-  // Pre-process GeoJSON features once
-  const geojson = useMemo(() => {
-    const raw = topojson.feature(
-      worldData as unknown as Parameters<typeof topojson.feature>[0],
-      (worldData as unknown as { objects: { countries: Parameters<typeof topojson.feature>[1] } }).objects.countries
-    ) as unknown as FeatureCollection<Geometry, ChoroplethFeatureProperties>;
-
-    return raw;
-  }, []);
-
-  // Map of numeric ID -> visitor count, and ISO-2 -> visitor count
-  const { countsByNumericId, countsByIso, maxCount, totalCount } = useMemo(() => {
+  // Map of numeric ID -> visitor count
+  const { countsByNumericId, maxCount, totalCount } = useMemo(() => {
     const byNum = new Map<string, number>();
-    const byIso = new Map<string, number>();
     let max = 0;
     let total = 0;
 
@@ -101,51 +90,12 @@ export function CountriesInsight({ countries }: CountriesInsightProps) {
       const padNum = num.padStart(3, "0");
 
       byNum.set(padNum, (byNum.get(padNum) || 0) + item.count);
-      byIso.set(upper, (byIso.get(upper) || 0) + item.count);
       total += item.count;
       if (item.count > max) max = item.count;
     }
 
-    return { countsByNumericId: byNum, countsByIso: byIso, maxCount: max, totalCount: total };
+    return { countsByNumericId: byNum, maxCount: max, totalCount: total };
   }, [countries]);
-
-  // Lookup count for a given feature
-  const getFeatureCount = (feature: ChoroplethFeature): number => {
-    const numId = String(feature.id).padStart(3, "0");
-    const count = countsByNumericId.get(numId);
-    if (typeof count === "number") return count;
-
-    // Fallback: match by name
-    const featureName = (feature.properties?.name || "").toLowerCase();
-    for (const item of countries) {
-      if (item.country.toLowerCase() === featureName) {
-        return item.count;
-      }
-    }
-    return 0;
-  };
-
-  // Color mapper based on visitor density
-  const getFeatureColor = (feature: ChoroplethFeature): string => {
-    const count = getFeatureCount(feature);
-    if (!count || maxCount <= 0) {
-      // Unvisited country: subtle transparent neutral
-      return "var(--lf-border-alpha)";
-    }
-    const ratio = count / maxCount;
-    if (ratio > 0.75) return "var(--lf-ink)";
-    if (ratio > 0.4) return "color-mix(in srgb, var(--lf-ink) 75%, transparent)";
-    if (ratio > 0.15) return "color-mix(in srgb, var(--lf-ink) 50%, transparent)";
-    return "color-mix(in srgb, var(--lf-ink) 25%, transparent)";
-  };
-
-  const getFeatureDisplayName = (feature: ChoroplethFeature): string => {
-    const numId = String(feature.id).padStart(3, "0");
-    const iso = NUMERIC_TO_ISO2[numId];
-    const flag = iso ? getCountryFlag(iso) : "";
-    const name = feature.properties?.name || (iso ? formatCountryName(iso) : `Region ${feature.id}`);
-    return flag ? `${flag} ${name}` : name;
-  };
 
   return (
     <div className="border border-(--lf-border) rounded-xl px-5 py-4 bg-(--lf-surface) transition-colors duration-150 hover:border-(--lf-muted)">
@@ -194,33 +144,14 @@ export function CountriesInsight({ countries }: CountriesInsightProps) {
       ) : viewMode === "graph" ? (
         /* Choropleth Chart (Graph View) */
         <div className="space-y-3">
-          <div className="relative rounded-lg overflow-hidden border border-(--lf-border-alpha) bg-(--lf-bg)/40 p-2">
-            <ChoroplethChart
-              data={geojson}
-              aspectRatio="16 / 9"
-              zoomEnabled={true}
-              zoomMin={0.8}
-              zoomMax={5}
-              className="w-full"
-            >
-              <ChoroplethGraticule
-                stroke="var(--lf-border-alpha)"
-                strokeWidth={0.5}
-                step={[20, 20]}
-              />
-              <ChoroplethFeatureComponent
-                stroke="var(--lf-border)"
-                strokeWidth={0.5}
-                getFeatureColor={getFeatureColor}
-              />
-              <ChoroplethTooltip
-                getFeatureName={getFeatureDisplayName}
-                getFeatureValue={(feature) => getFeatureCount(feature)}
-                valueLabel="Visitors"
-                className="bg-(--lf-bg) border border-(--lf-border) text-(--lf-ink) shadow-md rounded-lg text-xs"
-              />
-            </ChoroplethChart>
-          </div>
+          <CountriesMap
+            countries={countries}
+            countsByNumericId={countsByNumericId}
+            maxCount={maxCount}
+            numericToIso2={NUMERIC_TO_ISO2}
+            getCountryFlag={getCountryFlag}
+            formatCountryName={formatCountryName}
+          />
 
           {/* Quick stats chips for top countries */}
           <div className="flex items-center justify-between gap-2 pt-1 text-[0.7rem] text-(--lf-muted)">

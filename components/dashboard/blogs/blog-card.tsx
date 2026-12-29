@@ -8,6 +8,7 @@ import { hasFieldArrayErrors } from '@/lib/utils/skills';
 import { isValidUrl } from '@/lib/utils/links';
 import { getWordCount } from '@/lib/utils/tiptap-content';
 import { BookOpen, Check, ExternalLink, Loader2, Pencil, Trash2 } from 'lucide-react';
+import Link from 'next/link';
 import { useState } from 'react';
 import {  type FieldArrayWithId,
     type FieldErrors,
@@ -249,16 +250,25 @@ export function BlogCard({
           <div className="flex items-start gap-3 min-w-0 flex-1">
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  onClick={() => {
-                    if (isInternal) onOpenEditor(index);
-                  }}
-                  className={`text-[0.82rem] font-medium text-(--lf-ink) font-sans ${
-                    isInternal ? "cursor-pointer hover:underline" : ""
-                  }`}
-                >
-                  {values?.title || <span className="text-(--lf-muted) italic">Untitled Story</span>}
-                </span>
+                {isInternal && values?.id ? (
+                  <Link
+                    href={`/p/${values.id}/edit`}
+                    className="text-[0.82rem] font-medium text-(--lf-ink) font-sans cursor-pointer hover:underline"
+                  >
+                    {values?.title || <span className="text-(--lf-muted) italic">Untitled Story</span>}
+                  </Link>
+                ) : (
+                  <span
+                    onClick={() => {
+                      if (isInternal) onOpenEditor(index);
+                    }}
+                    className={`text-[0.82rem] font-medium text-(--lf-ink) font-sans ${
+                      isInternal ? "cursor-pointer hover:underline" : ""
+                    }`}
+                  >
+                    {values?.title || <span className="text-(--lf-muted) italic">Untitled Story</span>}
+                  </span>
+                )}
                 {isInternal && 
                   <span
                     className={`text-[0.65rem] font-mono px-1.5 py-px rounded-md ${
@@ -302,24 +312,34 @@ export function BlogCard({
             >
               {deleting ? <Loader2 size={12} className="animate-spin" /> : <Trash2 size={12} />}
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                if (isInternal) {
-                  onOpenEditor(index);
-                  return;
-                }
-                if (!savedSnapshot) {
-                  setSavedSnapshot(normalizedValues);
-                }
-                setIsEditing(true);
-              }}
-              disabled={deleting}
-              className="inline-flex items-center gap-1 px-3 h-7 rounded-full border border-(--lf-border) bg-transparent text-(--lf-muted) text-[0.72rem] cursor-pointer hover:text-(--lf-ink) hover:border-(--lf-muted) transition-all duration-150 font-sans"
-            >
-              <Pencil size={10} />
-              Edit
-            </button>
+            {isInternal && values?.id && !deleting ? (
+              <Link
+                href={`/p/${values.id}/edit`}
+                className="inline-flex items-center gap-1 px-3 h-7 rounded-full border border-(--lf-border) bg-transparent text-(--lf-muted) text-[0.72rem] cursor-pointer hover:text-(--lf-ink) hover:border-(--lf-muted) transition-all duration-150 font-sans"
+              >
+                <Pencil size={10} />
+                Edit
+              </Link>
+            ) : (
+              <button
+                type="button"
+                onClick={() => {
+                  if (isInternal) {
+                    onOpenEditor(index);
+                    return;
+                  }
+                  if (!savedSnapshot) {
+                    setSavedSnapshot(normalizedValues);
+                  }
+                  setIsEditing(true);
+                }}
+                disabled={deleting}
+                className="inline-flex items-center gap-1 px-3 h-7 rounded-full border border-(--lf-border) bg-transparent text-(--lf-muted) text-[0.72rem] cursor-pointer hover:text-(--lf-ink) hover:border-(--lf-muted) transition-all duration-150 font-sans"
+              >
+                <Pencil size={10} />
+                Edit
+              </button>
+            )}
             <Switch
               checked={normalizedValues.isEnabled}
               onCheckedChange={handleVisibilityChange}

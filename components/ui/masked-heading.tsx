@@ -226,15 +226,24 @@ export const MaskedHeading = ({
       offsetRef.current.ty = 0;
     };
 
-    raf = requestAnimationFrame(frame);
+    const needsLoop = drift > 0 || parallax > 0;
+    if (parallax > 0) {
+      root.addEventListener("pointermove", onMove);
+      root.addEventListener("pointerleave", onLeave);
+    }
+    if (needsLoop) {
+      raf = requestAnimationFrame(frame);
+    } else {
+      place();
+    }
 
     return () => {
-      cancelAnimationFrame(raf);
+      if (raf) cancelAnimationFrame(raf);
       ro.disconnect();
       root.removeEventListener("pointermove", onMove);
       root.removeEventListener("pointerleave", onLeave);
     };
-  }, [sync]);
+  }, [sync, drift, parallax]);
 
   useIsoLayoutEffect(() => {
     const root = rootRef.current;

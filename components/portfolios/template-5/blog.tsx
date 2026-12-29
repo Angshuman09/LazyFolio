@@ -8,14 +8,14 @@ const articleStyle: BlogArticleStyle = {
   "--lf-article-ink": "#b9f5d0",
   "--lf-article-muted": "#6f9b84",
   "--lf-article-heading-ink": "#eafff2",
-  "--lf-article-heading-font": "'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
+  "--lf-article-heading-font": "var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace",
   "--lf-article-accent": "#2ddf7f",
   "--lf-article-border": "#1f4d36",
   "--lf-article-code-bg": "#0a1a13",
 };
 
 const pageStyle = {
-  fontFamily: "'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
+  fontFamily: "var(--font-jetbrains-mono), 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace",
 };
 
 export function Template5Blog({ profile, blog }: BlogPageProps) {

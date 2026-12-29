@@ -1,7 +1,14 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { cn } from "@/lib/utils";
-import { Instrument_Serif, Geist, Bricolage_Grotesque } from "next/font/google";
+import {
+  Instrument_Serif,
+  Geist,
+  Bricolage_Grotesque,
+  Cormorant_Garamond,
+  DM_Sans,
+  JetBrains_Mono,
+} from "next/font/google";
 import Providers from "./providers";
 import { Toaster } from "react-hot-toast";
 import Script from "next/script";
@@ -20,6 +27,27 @@ const serif = Instrument_Serif({
 const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
   variable: "--font-sans-body",
+});
+
+// Self-hosted secondary fonts (preload: false so they are only downloaded on
+// pages/templates that actually render them, replacing render-blocking CSS @imports).
+const cormorant = Cormorant_Garamond({
+  subsets: ["latin"],
+  variable: "--font-cormorant-garamond",
+  style: ["normal", "italic"],
+  preload: false,
+});
+
+const dmSans = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-dm-sans",
+  preload: false,
+});
+
+const jetbrainsMono = JetBrains_Mono({
+  subsets: ["latin"],
+  variable: "--font-jetbrains-mono",
+  preload: false,
 });
 
 import {
@@ -112,7 +140,15 @@ export default function RootLayout({
   return (
     <html
       lang="en"
-      className={cn(serif.variable, bricolage.variable, geist.variable, "font-sans")}
+      className={cn(
+        serif.variable,
+        bricolage.variable,
+        geist.variable,
+        cormorant.variable,
+        dmSans.variable,
+        jetbrainsMono.variable,
+        "font-sans",
+      )}
       suppressHydrationWarning
     >
       <head>

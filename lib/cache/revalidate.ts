@@ -9,10 +9,8 @@ export function revalidateProfile(username?: string | null) {
     invalidatePortfolioLookup(username);
     registerUsernameInFilter(username);
     revalidateTag(`profile-${username}`, "max");
-    // Public blog pages are cached under the "blog" tag (see
-    // app/[username]/blogs/[slug]/page.tsx) and embed profile data, so they
-    // must be purged together with the profile.
-    revalidateTag("blog", "max");
+    // Only purge this user's cached blog posts instead of a global "blog" tag.
+    revalidateTag(`profile-${username}-blogs`, "max");
     revalidatePath(`/${username}`, "page");
   } catch (error) {
     console.error("Error revalidating profile:", error);

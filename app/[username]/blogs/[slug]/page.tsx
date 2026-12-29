@@ -26,10 +26,10 @@ async function getBlogProfile(username: string) {
   });
 }
 
-async function getBlogPost(profileId: string, slug: string) {
+async function getBlogPost(profileId: string, username: string, slug: string) {
   "use cache";
   cacheLife("hours");
-  cacheTag("blog", `blog-${profileId}-${slug}`);
+  cacheTag(`profile-${username}-blogs`, `blog-${profileId}-${slug}`);
 
   return prisma.blog.findFirst({
     where: { profileId, slug, type: "INTERNAL", isPublished: true, isEnabled: true },
@@ -49,7 +49,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     return { title: "Article Not Found", robots: { index: false, follow: false } };
   }
 
-  const blog = await getBlogPost(profile.id, slug);
+  const blog = await getBlogPost(profile.id, username, slug);
   if (!blog) {
     return { title: "Article Not Found", robots: { index: false, follow: false } };
   }
@@ -112,7 +112,7 @@ export default async function PublicBlogPage(props: PageProps) {
   }
 
   // 2. Fetch Blog Post (only if published)
-  const blog = await getBlogPost(profile.id, slug);
+  const blog = await getBlogPost(profile.id, username, slug);
 
   if (!blog) {
     notFound();

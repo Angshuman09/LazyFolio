@@ -17,6 +17,7 @@ export const useGetUserProfile = (userId?: string) => {
       return payload;
     },
     enabled: !!userId,
+    staleTime: 60 * 1000,
   });
 
   return query;
