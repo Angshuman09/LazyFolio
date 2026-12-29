@@ -5,18 +5,27 @@ import { toNextJsHandler } from "better-auth/next-js";
 
 const authHandlers = toNextJsHandler(auth);
 
-const BOT_PROTECTED_AUTH_PATHS = new Set([
+const DISABLED_PASSWORD_AUTH_PATHS = new Set([
   "/api/auth/sign-up/email",
   "/api/auth/sign-in/email",
+  "/api/auth/email-otp/reset-password",
+  "/api/auth/email-otp/request-password-reset",
+  "/api/auth/forget-password/email-otp",
+]);
+
+const BOT_PROTECTED_AUTH_PATHS = new Set([
   "/api/auth/email-otp/send-verification-otp",
   "/api/auth/sign-in/email-otp",
-  "/api/auth/email-otp/reset-password",
 ]);
 
 export const { GET } = authHandlers;
 
 export async function POST(req: Request) {
   const pathname = new URL(req.url).pathname.replace(/\/+$/, "");
+
+  if (DISABLED_PASSWORD_AUTH_PATHS.has(pathname)) {
+    return NextResponse.json({ error: "Not found" }, { status: 404 });
+  }
 
   if (BOT_PROTECTED_AUTH_PATHS.has(pathname)) {
     const verification = await checkBotId();

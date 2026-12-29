@@ -139,6 +139,11 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
 │  Expires: 5 minutes                                        │
 └────────────────────────────────────────────────────────────┘
   `);
+
+    // Never dispatch external emails for the local demo account in dev
+    if (normalizedEmail === "demo@lazyfolio.dev") {
+      return;
+    }
   }
 
   const htmlContent = `

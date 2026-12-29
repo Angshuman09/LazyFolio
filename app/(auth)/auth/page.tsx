@@ -6,8 +6,6 @@ import Image from "next/image";
 import Link from "next/link";
 import toast from "react-hot-toast";
 import {
-  Eye,
-  EyeOff,
   Loader2,
   ArrowLeft,
   Moon,
@@ -19,14 +17,7 @@ import { authClient } from "@/lib/auth/auth-client";
 import { useThemeStore } from "@/lib/utils/theme-store";
 import { Button } from "@/components/ui/button";
 
-type AuthMode =
-  | "signin"
-  | "signup"
-  | "forgot-password"
-  | "forgot-password-verify"
-  | "forgot-password-reset"
-  | "otp-signin"
-  | "otp-signin-verify";
+type AuthStep = "email" | "otp";
 
 function GoogleIcon({ className = "w-4 h-4" }: { className?: string }) {
   return (
@@ -71,14 +62,9 @@ export default function AuthPage() {
   const setTheme = useThemeStore((s) => s.setTheme);
   const isDark = theme === "dark";
 
-  // State
-  const [mode, setMode] = useState<AuthMode>("signin");
+  const [step, setStep] = useState<AuthStep>("email");
   const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
   const [otp, setOtp] = useState("");
-  const [showPassword, setShowPassword] = useState(false);
-  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "github" | null>(null);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
@@ -115,8 +101,8 @@ export default function AuthPage() {
   }, [countdown]);
 
   // Fetch Dev OTP helper if in dev mode
-  const checkDevOtp = async (targetEmail: string) => {
-    if (!isDevMode) return;
+  const fetchDevOtp = async (targetEmail: string): Promise<string | null> => {
+    if (!isDevMode) return null;
     try {
       const res = await fetch(
         `/api/auth/dev-otp?email=${encodeURIComponent(targetEmail.trim().toLowerCase())}`
@@ -124,11 +110,19 @@ export default function AuthPage() {
       if (res.ok) {
         const data = await res.json();
         if (data.otp) {
-          setDevOtpHint(data.otp);
+          return String(data.otp);
         }
       }
     } catch {
       // ignore
+    }
+    return null;
+  };
+
+  const checkDevOtp = async (targetEmail: string) => {
+    const code = await fetchDevOtp(targetEmail);
+    if (code) {
+      setDevOtpHint(code);
     }
   };
 
@@ -162,30 +156,40 @@ export default function AuthPage() {
     }
   };
 
-  // Quick 1-Click Dev Demo Login
+  // Quick 1-Click Dev Demo Login (uses real Email OTP flow)
   const handleDevDemoLogin = async () => {
     try {
       setLoading(true);
       const demoEmail = "demo@lazyfolio.dev";
-      const demoPassword = "password123";
 
-      const signInResult = await authClient.signIn.email({
+      const sendRes = await authClient.emailOtp.sendVerificationOtp({
         email: demoEmail,
-        password: demoPassword,
+        type: "sign-in",
       });
 
-      if (signInResult.error) {
-        const signUpResult = await authClient.signUp.email({
-          email: demoEmail,
-          password: demoPassword,
-          name: "Demo Contributor",
-        });
+      if (sendRes?.error) {
+        toast.error(sendRes.error.message || "Failed to send demo sign-in code");
+        setLoading(false);
+        return;
+      }
 
-        if (signUpResult.error) {
-          toast.error(signUpResult.error.message || "Failed to sign in as demo");
-          setLoading(false);
-          return;
-        }
+      const code = await fetchDevOtp(demoEmail);
+      if (!code) {
+        toast.error("Could not retrieve dev OTP for demo login");
+        setLoading(false);
+        return;
+      }
+
+      const signInRes = await authClient.signIn.emailOtp({
+        email: demoEmail,
+        otp: code,
+        name: "Demo Contributor",
+      });
+
+      if (signInRes?.error) {
+        toast.error(signInRes.error.message || "Failed to sign in as demo");
+        setLoading(false);
+        return;
       }
 
       toast.success("Signed in as Demo Contributor!");
@@ -207,194 +211,8 @@ export default function AuthPage() {
       return;
     }
 
-    // 1. SIGN IN with Email & Password
-    if (mode === "signin") {
-      if (!password) {
-        toast.error("Please enter your password");
-        return;
-      }
-      try {
-        setLoading(true);
-        const result = await authClient.signIn.email({
-          email: cleanEmail,
-          password,
-        });
-
-        if (result.error) {
-          toast.error(result.error.message || "Invalid email or password");
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Welcome back!");
-        router.replace("/dashboard");
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Sign in failed";
-        toast.error(msg);
-        setLoading(false);
-      }
-    }
-
-    // 2. SIGN UP with Email & Password
-    else if (mode === "signup") {
-      if (!password) {
-        toast.error("Please enter a password");
-        return;
-      }
-      if (password.length < 8) {
-        toast.error("Password must be at least 8 characters long");
-        return;
-      }
-      try {
-        setLoading(true);
-        const displayName = cleanEmail.split("@")[0];
-        const result = await authClient.signUp.email({
-          email: cleanEmail,
-          password,
-          name: displayName,
-        });
-
-        if (result.error) {
-          toast.error(result.error.message || "Registration failed");
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Account created successfully!");
-        router.replace("/dashboard");
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Sign up failed";
-        toast.error(msg);
-        setLoading(false);
-      }
-    }
-
-    // 3. FORGOT PASSWORD: Send OTP
-    else if (mode === "forgot-password") {
-      try {
-        setLoading(true);
-        const res = await authClient.emailOtp.sendVerificationOtp({
-          email: cleanEmail,
-          type: "forget-password",
-        });
-
-        if (res?.error) {
-          toast.error(res.error.message || "Failed to send reset code");
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Verification code sent to your email!");
-        setOtp("");
-        setPassword("");
-        setConfirmPassword("");
-        setCountdown(60);
-        setMode("forgot-password-verify");
-        setLoading(false);
-
-        setTimeout(() => checkDevOtp(cleanEmail), 600);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Failed to send OTP";
-        toast.error(msg);
-        setLoading(false);
-      }
-    }
-
-    // 4. FORGOT PASSWORD: Verify OTP before showing password reset step
-    else if (mode === "forgot-password-verify") {
-      const cleanOtp = otp.trim();
-      if (cleanOtp.length !== 6) {
-        toast.error("Please enter the 6-digit verification code");
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const verifyRes = await authClient.emailOtp.checkVerificationOtp({
-          email: cleanEmail,
-          type: "forget-password",
-          otp: cleanOtp,
-        });
-
-        if (verifyRes?.error) {
-          toast.error(
-            verifyRes.error.message || "Invalid or expired verification code"
-          );
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Code verified! Enter your new password.");
-        setPassword("");
-        setConfirmPassword("");
-        setDevOtpHint(null);
-        setMode("forgot-password-reset");
-        setLoading(false);
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Verification failed";
-        toast.error(msg);
-        setLoading(false);
-      }
-    }
-
-    // 5. FORGOT PASSWORD: Set New Password
-    else if (mode === "forgot-password-reset") {
-      const cleanOtp = otp.trim();
-      if (!cleanOtp) {
-        toast.error("Verification session expired. Please request a new code.");
-        setMode("forgot-password");
-        return;
-      }
-      if (!password) {
-        toast.error("Please enter your new password");
-        return;
-      }
-      if (password.length < 8) {
-        toast.error("Password must be at least 8 characters long");
-        return;
-      }
-      if (password !== confirmPassword) {
-        toast.error("Passwords do not match");
-        return;
-      }
-
-      try {
-        setLoading(true);
-        const resetRes = await authClient.emailOtp.resetPassword({
-          email: cleanEmail,
-          otp: cleanOtp,
-          password,
-        });
-
-        if (resetRes?.error) {
-          toast.error(resetRes.error.message || "Invalid or expired verification code");
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Password reset successfully! Signing you in...");
-
-        const signInResult = await authClient.signIn.email({
-          email: cleanEmail,
-          password,
-        });
-
-        if (signInResult.error) {
-          setMode("signin");
-          setLoading(false);
-          return;
-        }
-
-        router.replace("/dashboard");
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Password reset failed";
-        toast.error(msg);
-        setLoading(false);
-      }
-    }
-
-    // 5. OTP SIGN-IN: Send Code
-    else if (mode === "otp-signin") {
+    // Step 1: Send 6-digit OTP
+    if (step === "email") {
       try {
         setLoading(true);
         const res = await authClient.emailOtp.sendVerificationOtp({
@@ -403,52 +221,54 @@ export default function AuthPage() {
         });
 
         if (res?.error) {
-          toast.error(res.error.message || "Failed to send sign-in code");
+          toast.error(res.error.message || "Failed to send verification code");
           setLoading(false);
           return;
         }
 
-        toast.success("Sign-in code sent to your email!");
+        toast.success("Verification code sent to your email!");
+        setOtp("");
+        setDevOtpHint(null);
         setCountdown(60);
-        setMode("otp-signin-verify");
+        setStep("otp");
         setLoading(false);
 
-        setTimeout(() => checkDevOtp(cleanEmail), 600);
+        setTimeout(() => checkDevOtp(cleanEmail), 400);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to send code";
         toast.error(msg);
         setLoading(false);
       }
+      return;
     }
 
-    // 6. OTP SIGN-IN: Verify Code & Sign In
-    else if (mode === "otp-signin-verify") {
-      const cleanOtp = otp.trim();
-      if (!cleanOtp) {
-        toast.error("Please enter the verification code");
+    // Step 2: Verify OTP & sign in (or auto-create account)
+    const cleanOtp = otp.trim();
+    if (cleanOtp.length !== 6) {
+      toast.error("Please enter the 6-digit verification code");
+      return;
+    }
+
+    try {
+      setLoading(true);
+      const res = await authClient.signIn.emailOtp({
+        email: cleanEmail,
+        otp: cleanOtp,
+        name: cleanEmail.split("@")[0],
+      });
+
+      if (res?.error) {
+        toast.error(res.error.message || "Invalid or expired verification code");
+        setLoading(false);
         return;
       }
 
-      try {
-        setLoading(true);
-        const res = await authClient.signIn.emailOtp({
-          email: cleanEmail,
-          otp: cleanOtp,
-        });
-
-        if (res?.error) {
-          toast.error(res.error.message || "Invalid or expired verification code");
-          setLoading(false);
-          return;
-        }
-
-        toast.success("Welcome back!");
-        router.replace("/dashboard");
-      } catch (err: unknown) {
-        const msg = err instanceof Error ? err.message : "Verification failed";
-        toast.error(msg);
-        setLoading(false);
-      }
+      toast.success("You're in!");
+      router.replace("/dashboard");
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Verification failed";
+      toast.error(msg);
+      setLoading(false);
     }
   };
 
@@ -463,12 +283,9 @@ export default function AuthPage() {
 
     try {
       setLoading(true);
-      const otpType =
-        mode === "forgot-password-verify" ? "forget-password" : "sign-in";
-
       const res = await authClient.emailOtp.sendVerificationOtp({
         email: cleanEmail,
-        type: otpType,
+        type: "sign-in",
       });
 
       if (res?.error) {
@@ -478,99 +295,16 @@ export default function AuthPage() {
       }
 
       toast.success("A new verification code has been sent!");
+      setOtp("");
+      setDevOtpHint(null);
       setCountdown(60);
       setLoading(false);
-      setTimeout(() => checkDevOtp(cleanEmail), 600);
+      setTimeout(() => checkDevOtp(cleanEmail), 400);
+      otpInputRef.current?.focus();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to resend code";
       toast.error(msg);
       setLoading(false);
-    }
-  };
-
-  // Editorial headings in Lazyfolio style
-  const renderHeader = () => {
-    switch (mode) {
-      case "signup":
-        return (
-          <>
-            <p className="mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Create an account to build and showcase your portfolio.
-            </p>
-          </>
-        );
-      case "forgot-password":
-        return (
-          <>
-            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center">
-              Reset your
-              <span className="italic text-(--lf-accent-text)"> password.</span>
-            </h1>
-            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Enter your email to receive a 6-digit verification code.
-            </p>
-          </>
-        );
-      case "forgot-password-verify":
-        return (
-          <>
-            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
-              Verify your <br />
-              <span className="italic text-(--lf-accent-text)">code.</span>
-            </h1>
-            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              We sent a 6-digit code to{" "}
-              <strong className="font-normal text-(--lf-ink)">{email}</strong>
-            </p>
-          </>
-        );
-      case "forgot-password-reset":
-        return (
-          <>
-            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
-              Set new <br />
-              <span className="italic text-(--lf-accent-text)">password.</span>
-            </h1>
-            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Create a new password for{" "}
-              <strong className="font-normal text-(--lf-ink)">{email}</strong>
-            </p>
-          </>
-        );
-      case "otp-signin":
-        return (
-          <>
-            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
-              Sign in with <br />
-              one-time <span className="italic text-(--lf-accent-text)">code.</span>
-            </h1>
-            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Enter your email and we&apos;ll send you a passwordless sign-in code.
-            </p>
-          </>
-        );
-      case "otp-signin-verify":
-        return (
-          <>
-            <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
-              Check your <br />
-              <span className="italic text-(--lf-accent-text)">inbox.</span>
-            </h1>
-            <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Enter the 6-digit sign-in code sent to{" "}
-              <strong className="font-normal text-(--lf-ink)">{email}</strong>
-            </p>
-          </>
-        );
-      case "signin":
-      default:
-        return (
-          <>
-            <p className="mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
-              Sign in to build and manage your portfolio.
-            </p>
-          </>
-        );
     }
   };
 
@@ -630,11 +364,25 @@ export default function AuthPage() {
           </Link>
 
           {/* Editorial Heading & Subtitle */}
-          {renderHeader()}
+          {step === "email" ? (
+            <p className="mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
+              Enter your email to sign in or create your portfolio.
+            </p>
+          ) : (
+            <>
+              <h1 className="font-serif-display text-[2.1rem] sm:text-[2.4rem] font-normal tracking-tight text-(--lf-ink) leading-[1.1] text-center text-balance">
+                Check your <br />
+                <span className="italic text-(--lf-accent-text)">inbox.</span>
+              </h1>
+              <p className="mt-2.5 mb-7 text-[0.85rem] text-(--lf-muted) font-light leading-relaxed text-center">
+                Enter the 6-digit code sent to{" "}
+                <strong className="font-normal text-(--lf-ink)">{email}</strong>
+              </p>
+            </>
+          )}
 
           {/* Dev OTP Helper Banner */}
-          {devOtpHint &&
-            (mode === "forgot-password-verify" || mode === "otp-signin-verify") && (
+          {devOtpHint && step === "otp" && (
             <div className="w-full mb-4 px-3 py-2 rounded-xl bg-(--lf-surface) border border-(--lf-border) flex items-center justify-between text-xs text-(--lf-ink) shadow-xs animate-in fade-in">
               <span className="flex items-center gap-1.5">
                 <Sparkles className="w-3.5 h-3.5 text-(--lf-accent-text)" />
@@ -658,16 +406,18 @@ export default function AuthPage() {
 
           {/* Authentication Form */}
           <form onSubmit={handleSubmit} className="w-full flex flex-col gap-3">
-            {/* Email Address */}
-            {mode !== "forgot-password-verify" &&
-              mode !== "forgot-password-reset" &&
-              mode !== "otp-signin-verify" && (
+            {step === "email" ? (
               <div className="flex flex-col gap-1.5">
-                <label className="text-xs font-normal text-(--lf-muted)">
+                <label
+                  htmlFor="auth-email"
+                  className="text-xs font-normal text-(--lf-muted)"
+                >
                   Email address
                 </label>
                 <input
+                  id="auth-email"
                   type="email"
+                  autoComplete="email"
                   placeholder="Enter your email address"
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
@@ -676,58 +426,13 @@ export default function AuthPage() {
                   className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 text-sm text-(--lf-ink) placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
                 />
               </div>
-            )}
-
-            {/* Password Field (Sign In & Sign Up) */}
-            {(mode === "signin" || mode === "signup") && (
+            ) : (
               <div className="flex flex-col gap-1.5">
                 <div className="flex items-center justify-between">
-                  <label className="text-xs font-normal text-(--lf-muted)">
-                    Password
-                  </label>
-                  {mode === "signin" && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setMode("forgot-password");
-                        setPassword("");
-                        setConfirmPassword("");
-                        setOtp("");
-                        setDevOtpHint(null);
-                      }}
-                      className="text-xs font-normal text-(--lf-muted) hover:text-(--lf-accent-text) transition-colors cursor-pointer"
-                    >
-                      Forgot password?
-                    </button>
-                  )}
-                </div>
-                <div className="relative">
-                  <input
-                    type={showPassword ? "text" : "password"}
-                    placeholder="Enter your password"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    disabled={loading}
-                    required
-                    className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 pr-11 text-sm text-(--lf-ink) placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-1/2 -translate-y-1/2 text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
-                    aria-label={showPassword ? "Hide password" : "Show password"}
+                  <label
+                    htmlFor="auth-otp"
+                    className="text-xs font-normal text-(--lf-muted)"
                   >
-                    {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* OTP Code Input */}
-            {(mode === "forgot-password-verify" || mode === "otp-signin-verify") && (
-              <div className="flex flex-col gap-1.5">
-                <div className="flex items-center justify-between">
-                  <label className="text-xs font-normal text-(--lf-muted)">
                     6-digit verification code
                   </label>
                   <button
@@ -740,8 +445,11 @@ export default function AuthPage() {
                   </button>
                 </div>
                 <input
+                  id="auth-otp"
                   ref={otpInputRef}
                   type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
                   maxLength={6}
                   placeholder="Enter 6-digit code"
                   value={otp}
@@ -754,61 +462,7 @@ export default function AuthPage() {
               </div>
             )}
 
-            {/* New Password & Confirm Password (Forgot Password Reset) */}
-            {mode === "forgot-password-reset" && (
-              <>
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-normal text-(--lf-muted)">
-                    New password
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showPassword ? "text" : "password"}
-                      placeholder="Minimum 8 characters"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={loading}
-                      required
-                      autoFocus
-                      className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 pr-11 text-sm text-(--lf-ink) placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
-                    >
-                      {showPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex flex-col gap-1.5">
-                  <label className="text-xs font-normal text-(--lf-muted)">
-                    Confirm new password
-                  </label>
-                  <div className="relative">
-                    <input
-                      type={showConfirmPassword ? "text" : "password"}
-                      placeholder="Re-enter your new password"
-                      value={confirmPassword}
-                      onChange={(e) => setConfirmPassword(e.target.value)}
-                      disabled={loading}
-                      required
-                      className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 pr-11 text-sm text-(--lf-ink) placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowConfirmPassword(!showConfirmPassword)}
-                      className="absolute right-3.5 top-1/2 -translate-y-1/2 text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
-                    >
-                      {showConfirmPassword ? <EyeOff size={15} /> : <Eye size={15} />}
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {/* Primary Action Button (Lazyfolio Signature Style) */}
+            {/* Primary Action Button */}
             <button
               type="submit"
               disabled={loading || !!socialLoading}
@@ -817,158 +471,79 @@ export default function AuthPage() {
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
-                  <span>Processing...</span>
+                  <span>{step === "email" ? "Sending code..." : "Verifying..."}</span>
                 </>
-              ) : mode === "signin" ? (
+              ) : step === "email" ? (
                 "Continue"
-              ) : mode === "signup" ? (
-                "Continue"
-              ) : mode === "forgot-password" ? (
-                "Send verification code"
-              ) : mode === "forgot-password-verify" ? (
-                "Verify code"
-              ) : mode === "forgot-password-reset" ? (
-                "Reset password & sign in"
-              ) : mode === "otp-signin" ? (
-                "Send sign-in code"
               ) : (
-                "Verify & sign in"
+                "Verify & continue"
               )}
             </button>
 
-            {/* Divider */}
-            {(mode === "signin" || mode === "signup" || mode === "otp-signin") && (
-              <div className="relative flex items-center justify-center my-1">
-                <div className="border-t border-(--lf-border) w-full" />
-                <span className="bg-(--lf-bg) px-3 text-[11px] text-(--lf-muted) uppercase tracking-wider font-light">
-                  or
-                </span>
-                <div className="border-t border-(--lf-border) w-full" />
-              </div>
-            )}
+            {step === "email" ? (
+              <>
+                {/* Divider */}
+                <div className="relative flex items-center justify-center my-1">
+                  <div className="border-t border-(--lf-border) w-full" />
+                  <span className="bg-(--lf-bg) px-3 text-[11px] text-(--lf-muted) uppercase tracking-wider font-light">
+                    or
+                  </span>
+                  <div className="border-t border-(--lf-border) w-full" />
+                </div>
 
-            {/* Social Logins (Google & GitHub) */}
-            {(mode === "signin" || mode === "signup" || mode === "otp-signin") && (
-              <div className="flex flex-col gap-2">
-                {/* Google Button */}
-                <button
-                  type="button"
-                  onClick={handleGoogleLogin}
-                  disabled={loading || !!socialLoading}
-                  className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) hover:bg-(--lf-bg) text-(--lf-ink) font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2.5 cursor-pointer shadow-xs disabled:opacity-60"
-                >
-                  {socialLoading === "google" ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-current" />
-                  ) : (
-                    <GoogleIcon className="w-4 h-4" />
-                  )}
-                  <span>Continue with Google</span>
-                </button>
+                {/* Social Logins (Google & GitHub) */}
+                <div className="flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={handleGoogleLogin}
+                    disabled={loading || !!socialLoading}
+                    className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) hover:bg-(--lf-bg) text-(--lf-ink) font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2.5 cursor-pointer shadow-xs disabled:opacity-60"
+                  >
+                    {socialLoading === "google" ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-current" />
+                    ) : (
+                      <GoogleIcon className="w-4 h-4" />
+                    )}
+                    <span>Continue with Google</span>
+                  </button>
 
-                {/* GitHub Button */}
-                <button
-                  type="button"
-                  onClick={handleGitHubLogin}
-                  disabled={loading || !!socialLoading}
-                  className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) hover:bg-(--lf-bg) text-(--lf-ink) font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2.5 cursor-pointer shadow-xs disabled:opacity-60"
-                >
-                  {socialLoading === "github" ? (
-                    <Loader2 className="w-4 h-4 animate-spin text-current" />
-                  ) : (
-                    <GitHubIcon className="w-4 h-4" />
-                  )}
-                  <span>Continue with GitHub</span>
-                </button>
-              </div>
-            )}
-
-            {/* Alternate One-Time Code / Password Toggle */}
-            {mode === "signin" && (
+                  <button
+                    type="button"
+                    onClick={handleGitHubLogin}
+                    disabled={loading || !!socialLoading}
+                    className="h-11 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) hover:bg-(--lf-bg) text-(--lf-ink) font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2.5 cursor-pointer shadow-xs disabled:opacity-60"
+                  >
+                    {socialLoading === "github" ? (
+                      <Loader2 className="w-4 h-4 animate-spin text-current" />
+                    ) : (
+                      <GitHubIcon className="w-4 h-4" />
+                    )}
+                    <span>Continue with GitHub</span>
+                  </button>
+                </div>
+              </>
+            ) : (
               <div className="text-center mt-1">
                 <button
                   type="button"
                   onClick={() => {
-                    setMode("otp-signin");
-                    setOtp("");
-                  }}
-                  className="text-xs text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
-                >
-                  Or sign in with a one-time code
-                </button>
-              </div>
-            )}
-
-            {mode === "otp-signin" && (
-              <div className="text-center mt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signin");
-                    setOtp("");
-                  }}
-                  className="text-xs text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
-                >
-                  Or sign in with password
-                </button>
-              </div>
-            )}
-
-            {/* Back to Sign In (for Forgot Password & OTP flows) */}
-            {(mode === "forgot-password" ||
-              mode === "forgot-password-verify" ||
-              mode === "forgot-password-reset" ||
-              mode === "otp-signin-verify") && (
-              <div className="text-center mt-1">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMode("signin");
-                    setPassword("");
-                    setConfirmPassword("");
+                    setStep("email");
                     setOtp("");
                     setDevOtpHint(null);
+                    setCountdown(0);
                   }}
                   className="text-xs text-(--lf-muted) hover:text-(--lf-ink) transition-colors cursor-pointer"
                 >
-                  ← Back to sign in
+                  ← Use a different email
                 </button>
               </div>
             )}
           </form>
 
-          {/* Mode Switcher: Sign Up vs Sign In */}
-          {(mode === "signin" || mode === "signup" || mode === "otp-signin") && (
-            <div className="mt-5 text-center text-xs text-(--lf-muted)">
-              {mode === "signup" ? (
-                <>
-                  Already have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("signin");
-                      setPassword("");
-                    }}
-                    className="text-(--lf-accent-text) font-medium hover:underline cursor-pointer"
-                  >
-                    Sign in
-                  </button>
-                </>
-              ) : (
-                <>
-                  Don&apos;t have an account?{" "}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setMode("signup");
-                      setPassword("");
-                    }}
-                    className="text-(--lf-accent-text) font-medium hover:underline cursor-pointer"
-                  >
-                    Sign up
-                  </button>
-                </>
-              )}
-            </div>
+          {step === "email" && (
+            <p className="mt-5 text-center text-xs text-(--lf-muted)">
+              We&apos;ll email you a 6-digit one-time code. No password needed.
+            </p>
           )}
 
           {/* Quick Dev Demo Login (Development Only) */}

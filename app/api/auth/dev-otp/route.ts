@@ -43,20 +43,22 @@ export async function GET(req: NextRequest) {
     });
 
     if (dbRecord) {
-      // Value is stored as "123456:attempts"
+      // Value is stored as "123456:attempts" (or hashed when NODE_ENV=production)
       const rawOtp = dbRecord.value.split(":")[0];
-      const type = dbRecord.identifier.includes("forget-password")
-        ? "forget-password"
-        : "sign-in";
+      if (/^\d{6}$/.test(rawOtp)) {
+        const type = dbRecord.identifier.includes("forget-password")
+          ? "forget-password"
+          : "sign-in";
 
-      return NextResponse.json({
-        otp: rawOtp,
-        type,
-        expiresInSeconds: Math.max(
-          0,
-          Math.round((dbRecord.expiresAt.getTime() - Date.now()) / 1000)
-        ),
-      });
+        return NextResponse.json({
+          otp: rawOtp,
+          type,
+          expiresInSeconds: Math.max(
+            0,
+            Math.round((dbRecord.expiresAt.getTime() - Date.now()) / 1000)
+          ),
+        });
+      }
     }
   } catch (err) {
     console.error("[dev-otp] Database lookup error:", err);

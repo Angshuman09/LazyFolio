@@ -9,11 +9,8 @@ import { initBotId } from "botid/client/core";
  */
 initBotId({
   protect: [
-    { path: "/api/auth/sign-up/email", method: "POST" },
-    { path: "/api/auth/sign-in/email", method: "POST" },
     { path: "/api/auth/email-otp/send-verification-otp", method: "POST" },
     { path: "/api/auth/sign-in/email-otp", method: "POST" },
-    { path: "/api/auth/email-otp/reset-password", method: "POST" },
     { path: "/api/subscription/checkout", method: "POST" },
   ],
 });

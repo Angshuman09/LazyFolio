@@ -52,17 +52,19 @@ export const auth = betterAuth({
     },
   },
   emailAndPassword: {
-    enabled: true,
-    requireEmailVerification: false,
+    enabled: false,
   },
   socialProviders,
   plugins: [
     emailOTP({
       async sendVerificationOTP({ email, otp, type }) {
+        if (type === "forget-password") return;
         await sendOtpEmail({ to: email, otp, type });
       },
       expiresIn: 300, // 5 minutes
       otpLength: 6,
+      allowedAttempts: 3,
+      storeOTP: process.env.NODE_ENV === "production" ? "hashed" : "plain",
     }),
   ],
   databaseHooks: {
