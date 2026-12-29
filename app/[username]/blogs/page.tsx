@@ -2,7 +2,13 @@ import { notFound } from "next/navigation";
 import { TemplateRenderer } from "@/components/portfolios/template-renderer";
 import type { Metadata } from "next";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
-import { getSiteUrl } from "@/lib/seo";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
+import {
+  SITE_OG_IMAGE,
+  SITE_OG_IMAGE_HEIGHT,
+  SITE_OG_IMAGE_WIDTH,
+  getSiteUrl,
+} from "@/lib/seo";
 import {
   getProfileByUsername,
   toTemplateProps,
@@ -19,6 +25,9 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
   const profile = await getProfileByUsername(username);
   const name = profile?.name || username;
   const canonicalUrl = getPortfolioUrl(username, "/blogs", getSiteUrl());
+  const avatarUrl = ensureHttpsCloudinaryUrl(profile?.avatar);
+  const bannerUrl = ensureHttpsCloudinaryUrl(profile?.banner);
+  const ogImageUrl = bannerUrl || SITE_OG_IMAGE;
 
   return {
     title: `Blogs | ${name}`,
@@ -26,10 +35,33 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
     alternates: {
       canonical: canonicalUrl,
     },
+    ...(avatarUrl
+      ? {
+          icons: {
+            icon: avatarUrl,
+            shortcut: avatarUrl,
+            apple: avatarUrl,
+          },
+        }
+      : {}),
     openGraph: {
       title: `Blogs | ${name}`,
       description: `Articles and writings by ${name} on Lazyfolio.`,
       url: canonicalUrl,
+      images: [
+        {
+          url: ogImageUrl,
+          width: bannerUrl ? 1200 : SITE_OG_IMAGE_WIDTH,
+          height: bannerUrl ? 630 : SITE_OG_IMAGE_HEIGHT,
+          alt: `${name}'s blog on Lazyfolio`,
+        },
+      ],
+    },
+    twitter: {
+      card: "summary_large_image",
+      title: `Blogs | ${name}`,
+      description: `Articles and writings by ${name} on Lazyfolio.`,
+      images: [ogImageUrl],
     },
   };
 }

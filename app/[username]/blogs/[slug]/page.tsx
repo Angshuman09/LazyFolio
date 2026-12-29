@@ -57,6 +57,7 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
   const authorName = profile.name || username;
   const description = blog.description || `Read "${blog.title}" by ${authorName} on Lazyfolio.`;
   const canonicalUrl = getPortfolioUrl(username, `/blogs/${slug}`, getSiteUrl());
+  const avatarUrl = ensureHttpsCloudinaryUrl(profile.avatar);
   const ogImage = ensureHttpsCloudinaryUrl(profile.banner) || SITE_OG_IMAGE;
 
   return {
@@ -66,6 +67,15 @@ export async function generateMetadata(props: PageProps): Promise<Metadata> {
     alternates: {
       canonical: canonicalUrl,
     },
+    ...(avatarUrl
+      ? {
+          icons: {
+            icon: avatarUrl,
+            shortcut: avatarUrl,
+            apple: avatarUrl,
+          },
+        }
+      : {}),
     openGraph: {
       type: "article",
       title: blog.title,

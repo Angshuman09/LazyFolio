@@ -4,20 +4,27 @@ import { prisma } from "@/lib/prisma";
 import { publicProfileSelect } from "@/lib/constants/sections";
 import { parseSkill } from "@/lib/utils/skills";
 import { isValidUsername } from "@/lib/utils/username";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import {
   getProfileFromMemoryCache,
   setProfileInMemoryCache,
 } from "@/lib/cache/username-filter";
 
 async function fetchFromDb(username: string) {
-  const profile = await prisma.profile.findUnique({
+  const rawProfile = await prisma.profile.findUnique({
     where: { username },
     select: publicProfileSelect,
   });
 
-  if (profile) {
-    setProfileInMemoryCache(username, profile);
-  }
+  if (!rawProfile) return null;
+
+  const profile = {
+    ...rawProfile,
+    avatar: ensureHttpsCloudinaryUrl(rawProfile.avatar),
+    banner: ensureHttpsCloudinaryUrl(rawProfile.banner),
+  };
+
+  setProfileInMemoryCache(username, profile);
 
   return profile;
 }

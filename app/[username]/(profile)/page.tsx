@@ -3,6 +3,7 @@ import { TemplateRenderer } from "@/components/portfolios/template-renderer";
 import { PortfolioTracker } from "@/components/portfolios/shared/portfolio-tracker";
 import { Metadata } from "next";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
+import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import {
   SITE_OG_IMAGE,
   SITE_OG_IMAGE_HEIGHT,
@@ -37,7 +38,9 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
     profile.tagline ||
     `${name}'s developer portfolio, projects, and writing on Lazyfolio.`;
   const canonicalUrl = getPortfolioUrl(username, "/", getSiteUrl());
-  const ogImageUrl = profile.banner || SITE_OG_IMAGE;
+  const avatarUrl = ensureHttpsCloudinaryUrl(profile.avatar);
+  const bannerUrl = ensureHttpsCloudinaryUrl(profile.banner);
+  const ogImageUrl = bannerUrl || SITE_OG_IMAGE;
 
   return {
     title: `${name} | Portfolio`,
@@ -45,15 +48,23 @@ export async function generateMetadata(props: UsernamePageProps): Promise<Metada
     alternates: {
       canonical: canonicalUrl,
     },
-    ...(profile.avatar ? { icons: { icon: profile.avatar } } : {}),
+    ...(avatarUrl
+      ? {
+          icons: {
+            icon: avatarUrl,
+            shortcut: avatarUrl,
+            apple: avatarUrl,
+          },
+        }
+      : {}),
     openGraph: {
       title: `${name} | Portfolio`,
       description,
       images: [
         {
           url: ogImageUrl,
-          width: profile.banner ? 1200 : SITE_OG_IMAGE_WIDTH,
-          height: profile.banner ? 630 : SITE_OG_IMAGE_HEIGHT,
+          width: bannerUrl ? 1200 : SITE_OG_IMAGE_WIDTH,
+          height: bannerUrl ? 630 : SITE_OG_IMAGE_HEIGHT,
           alt: `${name}'s portfolio on Lazyfolio`,
         },
       ],
@@ -86,6 +97,7 @@ export default async function UserPortfolioPage(props: UsernamePageProps) {
   const { user, profile: visibleProfileData } = toTemplateProps(profile);
   const name = profile.name || profile.user?.name || username;
   const canonicalUrl = getPortfolioUrl(username, "/", getSiteUrl());
+  const avatarUrl = ensureHttpsCloudinaryUrl(profile.avatar);
   const sameAs = (profile.links || [])
     .map((l) => l.url)
     .filter((u): u is string => Boolean(u && /^https?:\/\//i.test(u)));
@@ -98,7 +110,7 @@ export default async function UserPortfolioPage(props: UsernamePageProps) {
     ...(profile.bio || profile.tagline
       ? { description: profile.bio || profile.tagline }
       : {}),
-    ...(profile.avatar ? { image: profile.avatar } : {}),
+    ...(avatarUrl ? { image: avatarUrl } : {}),
     ...(sameAs.length > 0 ? { sameAs } : {}),
   };
 
