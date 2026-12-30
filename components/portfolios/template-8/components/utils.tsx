@@ -23,10 +23,14 @@ export function MoreLink({
           portfolio.onSectionChange(section);
         }
       }}
-      className="mt-[18px] inline-flex items-center gap-[7px] text-[13px] text-[#4d6fae] transition-colors duration-150 hover:text-[#255ac2]"
+      className="mt-[18px] inline-flex items-center gap-[7px] text-[13px] text-[#4d6fae] transition-colors duration-150 hover:text-[#255ac2] group"
     >
       {children}
-      <ArrowRight size={13} aria-hidden="true" />
+      <ArrowRight
+        size={13}
+        aria-hidden="true"
+        className="transition-transform duration-150 group-hover:translate-x-[3px]"
+      />
     </Link>
   );
 }

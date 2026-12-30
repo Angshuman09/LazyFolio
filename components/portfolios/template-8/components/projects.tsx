@@ -24,18 +24,18 @@ export default function Projects({
   if (!showAll && projects.length === 0) return null;
 
   return (
-    <Section title="Projects">
+    <Section title="Projects" index="04">
       {projects.length === 0 ? (
         <Empty>Projects will appear here.</Empty>
       ) : (
-        <div className="border-t border-[#e8e9ec]">
+        <div className="-mx-[27px] border-t border-[#e8e9ec] max-[620px]:-mx-[18px]">
           {visible.map((project) => (
             <article
               key={project.id}
-              className="grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#e8e9ec] py-4.5 max-[620px]:gap-2.5"
+              className="group grid grid-cols-[minmax(0,1fr)_auto] gap-3 border-b border-[#e8e9ec] px-[27px] py-4.5 transition-colors duration-150 hover:bg-[#f7f9fc] max-[620px]:gap-2.5 max-[620px]:px-[18px]"
             >
               <div className="min-w-0">
-                <h3 className="m-0 text-[16px] font-semibold leading-[1.35] tracking-[-0.026em] text-[#22242a]">
+                <h3 className="m-0 text-[16px] font-semibold leading-[1.35] tracking-[-0.026em] text-[#22242a] transition-colors duration-150 group-hover:text-[#255ac2]">
                   {project.name || "Untitled project"}
                 </h3>
 

@@ -42,6 +42,7 @@ import { getPortfolioUrl } from "@/lib/utils/public-url";
 import { useDashboardSubmits } from "@/hooks/use-dashboard-submits";
 import GlobalSaveButton from "@/components/dashboard/global-save-button";
 import { CopyButton } from "@/components/motion/copy-button";
+import { SharedLayoutBg } from "@/components/motion/shared-layout-bg";
 import {
   DashboardShellProvider,
   type DashboardShellValue,
@@ -481,38 +482,47 @@ export default function DashboardShellLayout({
 
             <div
               ref={sidebarScrollRef}
-              className="lf-sidebar-scroll flex-1 overflow-y-auto pr-1 flex flex-col gap-0.5"
+              className="lf-sidebar-scroll flex-1 overflow-y-auto pr-1"
             >
-              {NAV.map((n) => {
-                const isDisabled = !profile?.username && n.id !== "profile";
+              {/* A single spring-loaded pill glides between sections as the
+                  pointer moves — beUI's SharedLayoutBg cursor-follow. */}
+              <SharedLayoutBg
+                className="gap-0.5"
+                inset={0}
+                pillClassName="rounded-lg bg-(--lf-accent-soft)"
+              >
+                {NAV.map((n) => {
+                  const isDisabled = !profile?.username && n.id !== "profile";
 
-                return (
-                  <button
-                    key={n.id}
-                    disabled={isDisabled}
-                    className={`relative flex items-center pl-4 gap-2.25 px-3 py-2 rounded-lg text-[0.82rem] font-medium cursor-pointer w-full text-left transition-all duration-150 font-sans-body tracking-tight
-                      ${tab === n.id
-                        ? "text-(--lf-ink) bg-(--lf-accent-soft) font-semibold border-l-2 border-(--lf-accent-text)"
-                        : "text-(--lf-muted) bg-transparent hover:text-(--lf-ink) hover:bg-(--lf-accent-soft) border-l-2 border-transparent"
-                      }
-                      ${isDisabled
-                        ? "opacity-50 cursor-not-allowed hover:bg-transparent hover:text-(--lf-muted)"
-                        : ""
-                      }
-                    `}
-                    onClick={() => {
-                      if (isDisabled) return;
-                      requestTabSwitch(n.id);
-                      setSidebarOpen(false);
-                    }}
-                  >
-                    <span className="flex-1">{n.label}</span>
-                    {n.id !== "insights" && (
-                      <NavDirtyDot section={n.id as DashboardSection} />
-                    )}
-                  </button>
-                );
-              })}
+                  return (
+                    <div key={n.id}>
+                      <button
+                        disabled={isDisabled}
+                        className={`relative flex items-center pl-4 gap-2.25 px-3 py-2 rounded-lg text-[0.82rem] font-medium cursor-pointer w-full text-left transition-all duration-150 font-sans-body tracking-tight
+                          ${tab === n.id
+                            ? "text-(--lf-ink) bg-(--lf-accent-soft) font-semibold border-l-2 border-(--lf-accent-text)"
+                            : "text-(--lf-muted) bg-transparent hover:text-(--lf-ink) border-l-2 border-transparent"
+                          }
+                          ${isDisabled
+                            ? "opacity-50 cursor-not-allowed hover:text-(--lf-muted)"
+                            : ""
+                          }
+                        `}
+                        onClick={() => {
+                          if (isDisabled) return;
+                          requestTabSwitch(n.id);
+                          setSidebarOpen(false);
+                        }}
+                      >
+                        <span className="flex-1">{n.label}</span>
+                        {n.id !== "insights" && (
+                          <NavDirtyDot section={n.id as DashboardSection} />
+                        )}
+                      </button>
+                    </div>
+                  );
+                })}
+              </SharedLayoutBg>
             </div>
 
             <div className="h-px bg-(--lf-border-alpha) my-2.5 mx-1 shrink-0" />

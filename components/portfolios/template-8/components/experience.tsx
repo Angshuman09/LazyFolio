@@ -21,15 +21,15 @@ export default function Experience({
   if (!showAll && experiences.length === 0) return null;
 
   return (
-    <Section title="Experience">
+    <Section title="Experience" index="03">
       {experiences.length === 0 ? (
         <Empty>No experience added yet.</Empty>
       ) : (
-        <div className="border-t border-[#e8e9ec]">
+        <div className="-mx-[27px] border-t border-[#e8e9ec] max-[620px]:-mx-[18px]">
           {visible.map((experience) => (
             <article
               key={experience.id}
-              className="grid grid-cols-[108px_minmax(0,1fr)] gap-4 border-b border-[#e8e9ec] py-[17px] max-[620px]:grid-cols-1 max-[620px]:gap-1.5"
+              className="grid grid-cols-[108px_minmax(0,1fr)] gap-4 border-b border-[#e8e9ec] px-[27px] py-[17px] transition-colors duration-150 hover:bg-[#f7f9fc] max-[620px]:grid-cols-1 max-[620px]:gap-1.5 max-[620px]:px-[18px]"
             >
               <span className="font-mono pt-0.5 text-[10px] leading-[1.5] text-[#999ba4]">
                 {experience.period || "-"}

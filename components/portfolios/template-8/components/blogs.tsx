@@ -7,7 +7,7 @@ import { Empty, Section } from "./section";
 import { MoreLink } from "./utils";
 
 const rowClass =
-  "group grid grid-cols-[95px_minmax(0,1fr)_auto] gap-3.5 border-b border-[#e8e9ec] py-4 max-[620px]:grid-cols-[minmax(0,1fr)_auto] max-[620px]:gap-2.5";
+  "group grid grid-cols-[95px_minmax(0,1fr)_auto] gap-3.5 border-b border-[#e8e9ec] px-[27px] py-4 transition-colors duration-150 hover:bg-[#f7f9fc] max-[620px]:grid-cols-[minmax(0,1fr)_auto] max-[620px]:gap-2.5 max-[620px]:px-[18px]";
 
 export default function Blogs({
   profile,
@@ -24,7 +24,7 @@ export default function Blogs({
   if (!showAll && blogs.length === 0) return null;
 
   return (
-    <Section title="Notes">
+    <Section title="Notes" index="05">
       {blogs.length === 0 ? (
         <Empty>Writing will appear here.</Empty>
       ) : (

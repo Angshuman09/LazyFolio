@@ -6,6 +6,8 @@ export function Section({
   children,
 }: {
   title: string;
+  /** Two-digit position in the page, drawn at the right of the header. */
+  index?: string;
   /** Lets the section body bleed to the frame edges instead of sitting inset. */
   flush?: boolean;
   children: ReactNode;
@@ -21,7 +23,7 @@ export function Section({
         aria-hidden="true"
       />
       <section className={flush ? "" : "border-b border-[#e6e7e9]"}>
-        <header className="flex min-h-[63px] items-center justify-between gap-[18px] border-b border-[#e6e7e9] px-[27px] py-3 max-[620px]:min-h-[56px] max-[620px]:px-[18px] max-[620px]:py-[11px]">
+        <header className="flex min-h-[63px] items-center gap-3.5 border-b border-[#e6e7e9] px-[27px] py-3 max-[620px]:min-h-[56px] max-[620px]:px-[18px] max-[620px]:py-[11px]">
           <h2 className="font-sans-body m-0 text-[29px] font-normal leading-none tracking-[-0.055em] text-[#363842] max-[620px]:text-[26px]">
             {title}
           </h2>

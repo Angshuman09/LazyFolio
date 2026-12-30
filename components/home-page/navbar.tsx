@@ -36,7 +36,6 @@ const Navbar = () => {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
   const isDark = theme === "dark";
-  // Plays the iconspace Octocat animation from the whole link's hover.
   const githubIconRef = useRef<IconHandle>(null);
 
   useEffect(() => {
@@ -63,7 +62,6 @@ const Navbar = () => {
         "sticky top-0 z-50 bg-(--lf-bg)/80 backdrop-blur-xl px-6 md:px-12 transition-all duration-300"}
     >
       <div className="max-w-7xl mx-auto grid grid-cols-[1fr_auto_1fr] items-center py-3.5">
-        {/* Left: primary nav (desktop only) */}
         <ul className="hidden md:flex items-center gap-1 text-[0.8rem] text-(--lf-muted) font-medium tracking-wide">
           {NAV_LEFT.map((item) => (
             <li key={item.label}>
@@ -76,10 +74,8 @@ const Navbar = () => {
             </li>
           ))}
         </ul>
-        {/* Mobile spacer keeps the logo centered in the grid */}
         <span className="md:hidden" />
 
-        {/* Center: wordmark (true center via grid, no absolute) */}
         <Link
           href="/"
           className="lf-focus rounded-sm font-serif-display cursor-pointer text-[1.3rem] font-medium tracking-tight select-none hover:opacity-75 transition-opacity duration-150"
@@ -87,7 +83,6 @@ const Navbar = () => {
           Lazyfolio
         </Link>
 
-        {/* Right: actions */}
         <div className="hidden md:flex items-center justify-end gap-3">
           <TooltipProvider delayDuration={200}>
             <Tooltip>
@@ -103,7 +98,7 @@ const Navbar = () => {
                 >
                   <GithubIcon
                     ref={githubIconRef}
-                    className="h-4 w-4 transition-colors duration-150 group-hover:text-(--lf-accent-text)"
+                    className="h-4 w-4 text-(--lf-ink) transition-colors duration-150 group-hover:text-(--lf-accent-text)"
                   />
                   <span className="">
                     {stars !== null ? stars.toLocaleString() : "-"}
@@ -184,7 +179,6 @@ const Navbar = () => {
           )}
         </div>
 
-        {/* Mobile controls */}
         <div className="md:hidden flex items-center justify-end gap-2">
           <button
             className="lf-focus inline-flex items-center justify-center w-9 h-9 rounded-full border border-(--lf-border) bg-(--lf-surface) text-(--lf-muted) cursor-pointer hover:text-(--lf-ink) hover:border-(--lf-muted) transition-all duration-150"
@@ -204,7 +198,6 @@ const Navbar = () => {
         </div>
       </div>
 
-      {/* Mobile menu */}
       <div
         className={[
           "md:hidden absolute top-full left-0 right-0 bg-(--lf-bg)/95 backdrop-blur-xl border-b border-(--lf-border) shadow-[0_20px_40px_-20px_rgba(0,0,0,0.25)] flex flex-col gap-1 px-6 overflow-hidden transition-all duration-300 ease-out",

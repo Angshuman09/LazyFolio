@@ -27,7 +27,7 @@ export default function Connect({ profile }: { profile: ProfileData }) {
   if (links.length === 0 && !email && !resume && !bookCallLink) return null;
 
   return (
-    <Section title="Connect" flush>
+    <Section title="Connect" index="02" flush>
       <div className="grid grid-cols-2 max-[620px]:grid-cols-1">
         {links.map((link) => (
           <a

@@ -1,5 +1,6 @@
 import { Resend } from "resend";
 import nodemailer from "nodemailer";
+import { getMainSiteUrl } from "@/lib/utils/public-url";
 
 export interface SendOtpEmailParams {
   to: string;
@@ -146,6 +147,13 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
     }
   }
 
+  const logoUrl = `${getMainSiteUrl()}/lflogo.webp`;
+
+  // Best-effort inline copy handler. Most major email clients (Gmail,
+  // Outlook) strip JavaScript, so this degrades to a static button there.
+  const copyOtpHandler =
+    `var b=this,c='${otp}',ok=function(){b.textContent='Copied!';setTimeout(function(){b.textContent='Copy code'},2000)},fb=function(){var a=document.createElement('textarea');a.value=c;a.style.position='fixed';a.style.opacity='0';document.body.appendChild(a);a.select();try{document.execCommand('copy');ok()}catch(e){}document.body.removeChild(a)};if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(c).then(ok).catch(fb)}else{fb()}`;
+
   const htmlContent = `
 <!DOCTYPE html>
 <html>
@@ -157,9 +165,7 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
 <body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; background-color: #F7F4EE; margin: 0; padding: 48px 20px; color: #1C1B19;">
   <div style="max-width: 480px; margin: 0 auto; background-color: #FFFCF6; border-radius: 20px; padding: 40px 32px; border: 1px solid #E5DACB; box-shadow: 0 4px 24px rgba(0,0,0,0.04);">
     <div style="text-align: center; margin-bottom: 28px;">
-      <div style="display: inline-block; width: 44px; height: 44px; border-radius: 12px; background-color: #1C1B19; color: #ffffff; line-height: 44px; font-size: 20px; font-weight: bold; margin-bottom: 12px;">
-        L<span style="color: #E08A62;">.</span>
-      </div>
+      <img src="${logoUrl}" width="44" height="44" alt="Lazyfolio" style="display: block; width: 44px; height: 44px; border-radius: 12px; margin: 0 auto 12px auto; border: 0;">
       <h1 style="color: #1C1B19; font-size: 24px; font-weight: 700; margin: 8px 0; letter-spacing: -0.02em;">${title}</h1>
       <p style="color: #6B645B; font-size: 14px; margin: 0; line-height: 1.6;">${actionText}</p>
     </div>
@@ -168,6 +174,9 @@ export async function sendOtpEmail({ to, otp, type }: SendOtpEmailParams) {
       <div style="font-size: 36px; font-weight: 800; letter-spacing: 0.35em; color: #B5542E; padding-left: 0.35em; font-family: ui-monospace, Menlo, Monaco, Consolas, monospace;">
         ${otp}
       </div>
+      <button type="button" onclick="${copyOtpHandler}" style="display: inline-block; margin-top: 18px; padding: 8px 22px; background-color: #FFFCF6; border: 1px solid #E5DACB; border-radius: 999px; font-size: 13px; font-weight: 600; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #B5542E; cursor: pointer;">
+        Copy code
+      </button>
     </div>
 
     <p style="color: #82786E; font-size: 13px; line-height: 1.6; text-align: center; margin: 20px 0 0 0;">

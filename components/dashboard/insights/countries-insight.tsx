@@ -14,7 +14,6 @@ const CountriesMap = dynamic(
   },
 );
 
-// ISO 3166-1 alpha-2 to numeric code (used by world-atlas)
 const ISO2_TO_NUMERIC: Record<string, string> = {
   AF: "004", AL: "008", DZ: "012", AS: "016", AD: "020", AO: "024", AI: "660", AQ: "010", AG: "028", AR: "032",
   AM: "051", AW: "533", AU: "036", AT: "040", AZ: "031", BS: "044", BH: "048", BD: "050", BB: "052", BY: "112",
