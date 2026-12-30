@@ -286,7 +286,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
         </div>
       )}
 
-      <section className="mb-6 rounded-2xl border border-(--lf-border) bg-(--lf-surface) p-3.5 sm:p-4 transition-colors">
+      <section className="mb-6">
         <div className="flex h-12 w-full items-center overflow-hidden rounded-full border border-(--lf-border) bg-(--lf-bg) pl-5 pr-1.5 transition-all focus-within:border-(--lf-accent-text) focus-within:ring-2 focus-within:ring-(--lf-accent-text)/15">
           <input
             id="username-input"
@@ -315,18 +315,6 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
             )}
           </button>
         </div>
-
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 px-1 text-[0.7rem] text-(--lf-muted)">
-          <span>
-            Live at{" "}
-            <span className="font-mono text-(--lf-ink)">
-              {(watchedValues?.username || profile?.username || "yourname").trim().toLowerCase()}.
-              {portfolioDomain || "lazyfolio.me"}
-            </span>
-          </span>
-          <span>3–30 letters, numbers, or underscores</span>
-        </div>
-        <FieldError message={errors.username?.message} />
       </section>
 
       {!profile?.username ? (

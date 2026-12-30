@@ -58,10 +58,10 @@ export function ViewsChart({ series, range }: ViewsChartProps) {
   const isEmpty = series.length === 0 || series.every((point) => point.views === 0);
 
   return (
-    <div className="border border-(--lf-border) rounded-xl px-5 py-4 bg-(--lf-surface) mb-5 transition-colors duration-150 hover:border-(--lf-muted)">
-      {/* Header with Title and Mode Switcher */}
+    <div className="mb-5">
+      {/* Header: title + view switcher */}
       <div className="flex items-center justify-between gap-3 mb-4">
-        <div className="text-[0.68rem] font-semibold tracking-widest text-(--lf-muted)">
+        <div className="font-sans-body text-[1.2rem] font-bold tracking-tight text-(--lf-ink)">
           Views over time
         </div>
 

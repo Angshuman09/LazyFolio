@@ -8,8 +8,6 @@ import {
   Sun,
   Moon,
   ExternalLink,
-  Copy,
-  Check,
   ChevronRight,
   Layers,
   BarChart3,
@@ -43,6 +41,7 @@ import {
 import { getPortfolioUrl } from "@/lib/utils/public-url";
 import { useDashboardSubmits } from "@/hooks/use-dashboard-submits";
 import GlobalSaveButton from "@/components/dashboard/global-save-button";
+import { CopyButton } from "@/components/motion/copy-button";
 import {
   DashboardShellProvider,
   type DashboardShellValue,
@@ -106,7 +105,6 @@ export default function DashboardShellLayout({
   const [dark, setDark] = useState<boolean | null>(null);
   const [templateOpen, setTemplateOpen] = useState(false);
   const [activeTemplate, setActiveTemplate] = useState("1");
-  const [copied, setCopied] = useState(false);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isPreviewCollapsed, setIsPreviewCollapsed] = useState(false);
   const username = "angshuman09";
@@ -234,18 +232,6 @@ export default function DashboardShellLayout({
       localStorage.setItem("lf-theme", "light");
     }
   }, [dark]);
-
-  const copyLink = () => {
-    navigator.clipboard?.writeText(getPortfolioUrl(profile?.username || username)).then(() => {
-      toast.success("Profile link copied to clipboard!");
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
-    }).catch(() => {
-      toast.error("Failed to copy link. Please try manually copying: " + getPortfolioUrl(profile?.username || username));
-    });
-    setCopied(true);
-    setTimeout(() => setCopied(false), 2000);
-  };
 
   const sidebarScrollRef = useRef<HTMLDivElement>(null);
   const {
@@ -557,14 +543,13 @@ export default function DashboardShellLayout({
                   ? getPortfolioUrl(profile.username).replace(/^https?:\/\//, "")
                   : "your-username.lazyfolio.me"}
               </div>
-              <button
-                className="inline-flex disabled:cursor-not-allowed disabled:opacity-50 items-center gap-1.5 px-3 h-7.5 rounded-full bg-transparent border border-(--lf-border) text-(--lf-muted) text-[0.75rem] font-medium cursor-pointer hover:text-(--lf-ink) hover:border-(--lf-muted) transition-all duration-150 font-sans-body whitespace-nowrap w-full justify-center"
-                onClick={copyLink}
+              <CopyButton
+                value={() => getPortfolioUrl(profile?.username || username)}
+                showLabel
                 disabled={!profile?.username}
-              >
-                {copied ? <Check size={11} /> : <Copy size={11} />}
-                {copied ? "Copied!" : "Copy link"}
-              </button>
+                labels={{ copy: "Copy link", copied: "Copied!" }}
+                className="h-7.5 w-full justify-center gap-1 text-[0.75rem] font-sans-body"
+              />
             </div>
           </aside>
           {children}

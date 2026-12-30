@@ -3,15 +3,15 @@
 import { Menu, Moon, Star, Sun, X } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useThemeStore } from "@/lib/utils/theme-store";
 import { authClient } from "@/lib/auth/auth-client";
 import { Button } from "@/components/ui/button";
 import { UserAvatar } from "./user-avatar";
 import { signOut } from "@/lib/auth/auth-client";
 import ProfileMenuOpen from "./profile-menu-open";
-import { GithubIcon } from "@animateicons/react/lucide";
-import { useIconHover } from "@animateicons/react";
+import { GithubIcon } from "@/components/icons/GithubIcon";
+import type { IconHandle } from "@/components/icons/types";
 
 import {
   Tooltip,
@@ -36,9 +36,8 @@ const Navbar = () => {
   const theme = useThemeStore((s) => s.theme);
   const setTheme = useThemeStore((s) => s.setTheme);
   const isDark = theme === "dark";
-  // Drives the icon from the whole link, instead of the icon's own hover.
-  const { ref: githubIconRef, triggerProps: githubTriggerProps } =
-    useIconHover();
+  // Plays the iconspace Octocat animation from the whole link's hover.
+  const githubIconRef = useRef<IconHandle>(null);
 
   useEffect(() => {
     if (typeof document === "undefined") return;
@@ -98,11 +97,13 @@ const Navbar = () => {
                   target="_blank"
                   rel="noopener noreferrer"
                   className="lf-focus group flex items-center gap-2 rounded-full border border-(--lf-border) bg-(--lf-surface) pl-3.5 pr-4 py-2 text-[0.78rem] font-medium text-(--lf-muted) hover:text-(--lf-ink) hover:border-(--lf-muted) transition-colors duration-150"
-                  {...githubTriggerProps}
+                  onMouseEnter={() => {
+                    githubIconRef.current?.playAnimation();
+                  }}
                 >
                   <GithubIcon
                     ref={githubIconRef}
-                    className="h-3.5 w-3.5 group-hover:fill-(--lf-accent-text) group-hover:text-(--lf-accent-text)"
+                    className="h-4 w-4 transition-colors duration-150 group-hover:text-(--lf-accent-text)"
                   />
                   <span className="">
                     {stars !== null ? stars.toLocaleString() : "-"}

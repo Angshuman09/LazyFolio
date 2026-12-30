@@ -1,7 +1,26 @@
 "use client";
 
 import { useState } from "react";
-import { Eye, Users, MousePointerClick } from "lucide-react";
+import {
+  Eye,
+  Users,
+  MousePointerClick,
+  Monitor,
+  Smartphone,
+  Tablet,
+  Laptop,
+  Github,
+  Twitter,
+  Linkedin,
+  Youtube,
+  Instagram,
+  Facebook,
+  Mail,
+  Globe,
+  FileText,
+  Link,
+  type LucideIcon,
+} from "lucide-react";
 import { useGetInsights, RangeKey } from "@/hooks/insights";
 import { CountriesInsight } from "./countries-insight";
 import { ViewsChart } from "./views-chart";
@@ -16,14 +35,6 @@ const RANGE_OPTIONS: { key: RangeKey; label: string }[] = [
   { key: "90d", label: "90 days" },
 ];
 
-function SectionLabel({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="text-[0.68rem] font-semibold tracking-widest text-(--lf-muted) mb-4">
-      {children}
-    </div>
-  );
-}
-
 function StatCard({
   icon,
   label,
@@ -34,7 +45,7 @@ function StatCard({
   value: number | string;
 }) {
   return (
-    <div className="border border-(--lf-border) rounded-xl px-4 py-3.5 bg-(--lf-surface) transition-colors duration-150 hover:border-(--lf-muted)">
+    <div className="border border-(--lf-border) rounded-xl px-4 py-3.5 bg-(--lf-surface)">
       <div className="flex items-center gap-1.5 text-(--lf-muted) mb-2">
         {icon}
         <span className="text-[0.68rem] font-semibold tracking-widest">
@@ -46,54 +57,125 @@ function StatCard({
   );
 }
 
-function MetricRow({ label, count, total }: { label: string; count: number; total: number }) {
-  const pct = total > 0 ? Math.round((count / total) * 100) : 0;
-  const barWidth = count > 0 ? Math.max(pct, 2) : 0;
-
-  return (
-    <div className="flex items-center gap-3 py-2 sm:py-2.5 px-2 -mx-2 rounded-lg transition-colors hover:bg-(--lf-bg)/40">
-      <span
-        className="text-[0.82rem] font-medium text-(--lf-ink) truncate w-24 sm:w-28 shrink-0"
-        title={label}
-      >
-        {label}
-      </span>
-      <div className="flex-1 h-5 sm:h-6 rounded-md bg-(--lf-border-alpha)/70 overflow-hidden relative">
-        <div
-          className="h-full rounded-md transition-all duration-500 ease-out"
-          style={{ width: `${barWidth}%`, backgroundColor: "var(--lf-accent-text)" }}
-        />
-      </div>
-      <div className="font-mono text-[0.74rem] text-(--lf-muted) text-right shrink-0 min-w-[65px]">
-        <span className="font-semibold text-(--lf-ink)">{count}</span>
-        <span className="text-[0.68rem] text-(--lf-dimmed) ml-1">({pct}%)</span>
-      </div>
-    </div>
-  );
+/** Icon per link label; matches common portfolio links, falls back to Link. */
+function linkIcon(label: string): LucideIcon {
+  const key = label.trim().toLowerCase();
+  if (key.includes("github")) return Github;
+  if (key.includes("twitter") || key === "x" || key.startsWith("x (")) return Twitter;
+  if (key.includes("linkedin")) return Linkedin;
+  if (key.includes("youtube") || key.includes("youtu")) return Youtube;
+  if (key.includes("instagram")) return Instagram;
+  if (key.includes("facebook")) return Facebook;
+  if (key.includes("mail") || key.includes("email") || key.includes("contact")) return Mail;
+  if (key.includes("resume") || key.includes("cv")) return FileText;
+  if (key.includes("portfolio") || key.includes("website") || key.includes("site")) return Globe;
+  return Link;
 }
 
-function MetricCard({
+/** Icon per device type; values arrive as `mobile` / `tablet` / `desktop`. */
+function deviceIcon(device: string): LucideIcon {
+  const key = device.trim().toLowerCase();
+  if (key.includes("mobile") || key.includes("phone")) return Smartphone;
+  if (key.includes("tablet")) return Tablet;
+  if (key.includes("laptop")) return Laptop;
+  return Monitor;
+}
+
+/** First letter uppercased, so `desktop` reads as `Desktop`. */
+function formatDeviceName(device: string): string {
+  const trimmed = device.trim();
+  return trimmed.charAt(0).toUpperCase() + trimmed.slice(1);
+}
+
+type DataTableRow = {
+  /** Unique React key. */
+  key: string;
+  label: string;
+  count: number;
+  Icon: LucideIcon;
+};
+
+/**
+ * Shared insights table card: bold title outside, small tracked column
+ * headers inside, then icon · label · bar · % │ count rows.
+ */
+function DataTableCard({
   title,
+  leftColumn,
+  rightColumn,
   rows,
   emptyLabel,
 }: {
   title: string;
-  rows: { label: string; count: number }[];
+  leftColumn: string;
+  rightColumn: string;
+  rows: DataTableRow[];
   emptyLabel: string;
 }) {
   const total = rows.reduce((sum, r) => sum + r.count, 0);
+
   return (
-    <div className="border border-(--lf-border) rounded-xl px-5 py-4 bg-(--lf-surface) transition-colors duration-150 hover:border-(--lf-muted)">
-      <SectionLabel>{title}</SectionLabel>
-      {rows.length === 0 ? (
-        <p className="text-[0.78rem] text-(--lf-dimmed) italic">{emptyLabel}</p>
-      ) : (
-        <div className="flex flex-col divide-y divide-(--lf-border-alpha)">
-          {rows.slice(0, 5).map((row) => (
-            <MetricRow key={row.label} label={row.label} count={row.count} total={total} />
-          ))}
+    <div>
+      {/* Title sits outside the card */}
+      <div className="mb-4 font-sans-body text-[1.2rem] font-bold tracking-tight text-(--lf-ink)">
+        {title}
+      </div>
+      <div className="border border-(--lf-border) rounded-xl bg-(--lf-surface) overflow-hidden">
+        <div className="flex items-center justify-between px-5 py-3 border-b border-(--lf-border-alpha)">
+          <span className="text-[0.68rem] font-semibold tracking-widest text-(--lf-muted)">
+            {leftColumn}
+          </span>
+          <span className="text-[0.68rem] font-semibold tracking-widest text-(--lf-muted)">
+            {rightColumn}
+          </span>
         </div>
-      )}
+
+        {rows.length === 0 ? (
+          <p className="px-5 py-6 text-center text-[0.78rem] text-(--lf-dimmed) italic">
+            {emptyLabel}
+          </p>
+        ) : (
+          <div className="divide-y divide-(--lf-border-alpha)">
+            {rows.map((row) => {
+              const pct = total > 0 ? Math.round((row.count / total) * 100) : 0;
+              const Icon = row.Icon;
+
+              return (
+                <div
+                  key={row.key}
+                  className="flex items-center gap-3 px-5 py-3 transition-colors duration-150 hover:bg-(--lf-bg)/40"
+                >
+                  <span
+                    className="flex shrink-0 items-center text-(--lf-muted)"
+                    aria-hidden="true"
+                  >
+                    <Icon size={16} strokeWidth={2} />
+                  </span>
+                  <span
+                    className="min-w-0 flex-1 truncate text-[0.9rem] font-medium text-(--lf-ink)"
+                    title={row.label}
+                  >
+                    {row.label}
+                  </span>
+                  <div className="hidden h-1.5 w-20 shrink-0 overflow-hidden rounded-full bg-(--lf-border) sm:block md:w-28">
+                    <div
+                      className="h-full rounded-full bg-(--lf-accent-text) transition-all duration-500 ease-out"
+                      style={{ width: `${pct}%` }}
+                    />
+                  </div>
+                  <span className="w-9 shrink-0 text-right text-[0.8rem] text-(--lf-muted) tabular-nums">
+                    {pct}%
+                  </span>
+                  <span className="h-5 w-px shrink-0 bg-(--lf-border)" aria-hidden="true" />
+                  <span className="w-8 shrink-0 text-right font-sans-body text-[0.95rem] font-semibold text-(--lf-ink) tabular-nums">
+                    {row.count}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
     </div>
   );
 }
@@ -184,20 +266,34 @@ export default function InsightsPage({ profile }: InsightsPageProps) {
 
           <ViewsChart series={data.series} range={range} />
 
-          {/* Countries Section: Choropleth World Map & Bar Toggle */}
+          {/* Countries Section: Choropleth World Map */}
           <div className="mb-5">
             <CountriesInsight countries={data.countries} />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            <MetricCard
+            <DataTableCard
               title="Top Clicks"
-              rows={data.clicks.map((c) => ({ label: c.label, count: c.count }))}
+              leftColumn="Link"
+              rightColumn="Clicks"
+              rows={data.clicks.slice(0, 5).map((c, index) => ({
+                key: `${c.label}-${index}`,
+                label: c.label,
+                count: c.count,
+                Icon: linkIcon(c.label),
+              }))}
               emptyLabel="No link clicks yet"
             />
-            <MetricCard
+            <DataTableCard
               title="Devices"
-              rows={data.devices.map((d) => ({ label: d.device, count: d.count }))}
+              leftColumn="Device"
+              rightColumn="Visitors"
+              rows={data.devices.map((d, index) => ({
+                key: `${d.device}-${index}`,
+                label: formatDeviceName(d.device),
+                count: d.count,
+                Icon: deviceIcon(d.device),
+              }))}
               emptyLabel="No device data yet"
             />
           </div>

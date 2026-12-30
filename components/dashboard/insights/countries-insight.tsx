@@ -1,8 +1,8 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo } from "react";
 import dynamic from "next/dynamic";
-import { BarChart2, Globe, ZoomIn } from "lucide-react";
+import { ZoomIn } from "lucide-react";
 
 const CountriesMap = dynamic(
   () => import("./countries-map").then((m) => m.CountriesMap),
@@ -75,13 +75,10 @@ export interface CountriesInsightProps {
 }
 
 export function CountriesInsight({ countries }: CountriesInsightProps) {
-  const [viewMode, setViewMode] = useState<"graph" | "bar">("graph");
-
   // Map of numeric ID -> visitor count
-  const { countsByNumericId, maxCount, totalCount } = useMemo(() => {
+  const { countsByNumericId, maxCount } = useMemo(() => {
     const byNum = new Map<string, number>();
     let max = 0;
-    let total = 0;
 
     for (const item of countries) {
       if (!item.country) continue;
@@ -90,59 +87,25 @@ export function CountriesInsight({ countries }: CountriesInsightProps) {
       const padNum = num.padStart(3, "0");
 
       byNum.set(padNum, (byNum.get(padNum) || 0) + item.count);
-      total += item.count;
       if (item.count > max) max = item.count;
     }
 
-    return { countsByNumericId: byNum, maxCount: max, totalCount: total };
+    return { countsByNumericId: byNum, maxCount: max };
   }, [countries]);
 
   return (
-    <div className="border border-(--lf-border) rounded-xl px-5 py-4 bg-(--lf-surface) transition-colors duration-150 hover:border-(--lf-muted)">
-      {/* Header with Title and View Switcher */}
-      <div className="flex items-center justify-between gap-3 mb-3">
-        <div className="text-[0.68rem] font-semibold tracking-widest text-(--lf-muted)">
-          Countries
-        </div>
-
-        {/* View Toggle Option: Bar vs Graph */}
-        <div className="flex items-center gap-0.5 p-0.5 rounded-lg border border-(--lf-border) bg-(--lf-bg)">
-          <button
-            type="button"
-            onClick={() => setViewMode("bar")}
-            className={`inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[0.7rem] font-medium font-sans-body transition-all duration-150 cursor-pointer ${
-              viewMode === "bar"
-                ? "bg-(--lf-accent-soft) text-(--lf-ink) font-semibold shadow-xs"
-                : "text-(--lf-muted) hover:text-(--lf-ink)"
-            }`}
-            title="Bar view"
-          >
-            <BarChart2 size={12} />
-            <span>Bar</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setViewMode("graph")}
-            className={`inline-flex items-center gap-1.5 px-2.5 h-6 rounded-md text-[0.7rem] font-medium font-sans-body transition-all duration-150 cursor-pointer ${
-              viewMode === "graph"
-                ? "bg-(--lf-accent-soft) text-(--lf-ink) font-semibold shadow-xs"
-                : "text-(--lf-muted) hover:text-(--lf-ink)"
-            }`}
-            title="Graph view (Choropleth Map)"
-          >
-            <Globe size={12} />
-            <span>Graph</span>
-          </button>
-        </div>
+    <div>
+      {/* Title */}
+      <div className="mb-4 font-sans-body text-[1.2rem] font-bold tracking-tight text-(--lf-ink)">
+        Countries
       </div>
 
       {countries.length === 0 ? (
         <p className="text-[0.78rem] text-(--lf-dimmed) italic py-6 text-center">
           No visitors yet
         </p>
-      ) : viewMode === "graph" ? (
-        /* Choropleth Chart (Graph View) */
+      ) : (
+        /* Choropleth World Map */
         <div className="space-y-3">
           <CountriesMap
             countries={countries}
@@ -153,68 +116,10 @@ export function CountriesInsight({ countries }: CountriesInsightProps) {
             formatCountryName={formatCountryName}
           />
 
-          {/* Quick stats chips for top countries */}
-          <div className="flex items-center justify-between gap-2 pt-1 text-[0.7rem] text-(--lf-muted)">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="font-mono text-[0.65rem] uppercase tracking-wider text-(--lf-dimmed)">
-                Top:
-              </span>
-              {countries.slice(0, 4).map((c) => {
-                const flag = getCountryFlag(c.country);
-                const name = formatCountryName(c.country);
-                return (
-                  <span
-                    key={c.country}
-                    className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full border border-(--lf-border) bg-(--lf-bg) text-(--lf-ink) font-sans"
-                  >
-                    <span>{flag}</span>
-                    <span className="truncate max-w-22.5">{name}</span>
-                    <span className="font-mono text-[0.65rem] text-(--lf-muted)">
-                      {c.count}
-                    </span>
-                  </span>
-                );
-              })}
-            </div>
-            <div className="hidden sm:flex items-center gap-1 text-[0.65rem] text-(--lf-dimmed) shrink-0">
-              <ZoomIn size={11} />
-              <span>Scroll to zoom</span>
-            </div>
+          <div className="hidden sm:flex items-center gap-1 pt-1 text-[0.65rem] text-(--lf-dimmed)">
+            <ZoomIn size={11} />
+            <span>Scroll to zoom</span>
           </div>
-        </div>
-      ) : (
-        /* Bar List View */
-        <div className="flex flex-col divide-y divide-(--lf-border-alpha)/60">
-          {countries.slice(0, 8).map((row) => {
-            const flag = getCountryFlag(row.country);
-            const name = formatCountryName(row.country);
-            const pct = totalCount > 0 ? Math.round((row.count / totalCount) * 100) : 0;
-            const barWidth = row.count > 0 ? Math.max(pct, 2) : 0;
-
-            return (
-              <div
-                key={row.country}
-                className="flex items-center gap-3 py-2 sm:py-2.5 px-2 -mx-2 rounded-lg transition-colors hover:bg-(--lf-bg)/40"
-              >
-                <div className="flex items-center gap-2 w-28 sm:w-36 shrink-0 min-w-0">
-                  {flag && <span className="text-[0.95rem] leading-none shrink-0">{flag}</span>}
-                  <span className="text-[0.82rem] font-medium text-(--lf-ink) truncate" title={name}>
-                    {name}
-                  </span>
-                </div>
-                <div className="flex-1 h-5 sm:h-6 rounded-md bg-(--lf-accent-text) overflow-hidden relative">
-                  <div
-                    className="h-full bg-(--lf-accent-text) rounded-md transition-all duration-500 ease-out"
-                    style={{ width: `${barWidth}%` }}
-                  />
-                </div>
-                <div className="font-mono text-[0.74rem] text-(--lf-muted) text-right shrink-0 min-w-18">
-                  <span className="font-semibold text-(--lf-ink)">{row.count}</span>
-                  <span className="text-[0.68rem] text-(--lf-dimmed) ml-1">({pct}%)</span>
-                </div>
-              </div>
-            );
-          })}
         </div>
       )}
     </div>

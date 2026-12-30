@@ -11,13 +11,10 @@ import { AlertCircle } from "lucide-react";
 import toast from "react-hot-toast";
 import { skillsSchema, SkillsSchema } from "@/lib/schemas/skills";
 import { readDashboardDraft, writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
-import { SkillCard } from "./skills-card";
 import { parseSkill } from "@/lib/utils/skills";
 import { useSectionSave } from "@/hooks/use-section-save";
 import { SectionHeading } from "@/components/dashboard/section-heading";
-import { AddItemPanel } from "@/components/dashboard/add-item-panel";
-import { EmptySectionState } from "@/components/dashboard/empty-section-state";
-import { SortableSection, SortableItem } from "@/components/dashboard/sortable-section";
+import { SkillTagInput } from "./skill-tag-input";
 
 type Props = {
   profile?: {
@@ -52,13 +49,10 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
   const initialValues = useMemo(() => getInitialSkills(profile), [profile]);
 
   const {
-    register,
     handleSubmit,
     control,
     reset,
     setValue,
-    getValues,
-    formState: { errors, isDirty },
   } = useForm<SkillsSchema>({
     resolver: zodResolver(skillsSchema),
     defaultValues: initialValues,
@@ -104,7 +98,7 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
     },
   });
 
-  const { fields, append, remove, insert, move } = useFieldArray({
+  const { fields, append, remove } = useFieldArray({
     control,
     name: "skills",
     keyName: "skillfield",
@@ -128,6 +122,28 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
     }
   }, [isSkillsDirty, profile?.id, watchedSkills]);
 
+  const tagItems = useMemo(
+    () =>
+      (watchedSkills || [])
+        .map((skill, index) => ({
+          index,
+          id: fields[index]?.skillfield ?? String(index),
+          value: (skill?.value || "").trim(),
+          isenable: skill?.isenable ?? true,
+        }))
+        .filter((skill) => skill.value !== ""),
+    [watchedSkills, fields],
+  );
+
+  const handleAdd = (value: string) => append({ value, isenable: true });
+
+  const handleRemove = (index: number) => remove(index);
+
+  const handleToggle = (index: number) => {
+    const current = watchedSkills?.[index];
+    setValue(`skills.${index}.isenable`, !(current?.isenable ?? true), { shouldDirty: true });
+  };
+
   return (
     <form
       id="dashboard-form"
@@ -146,37 +162,13 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
       )}
 
       <div className="mb-4">
-        {fields.length === 0 && (
-          <EmptySectionState message="Add the technologies and tools you want visitors to notice." />
-        )}
-
-        <div className="flex w-full flex-col gap-2.5 mb-3">
-        <SortableSection
-          ids={fields.map((f) => f.skillfield)}
-          onReorder={(from, to) => move(from, to)}
-        >
-          {fields.map((f, index) => (
-            <SortableItem key={f.skillfield} id={f.skillfield}>
-              <SkillCard
-                field={f}
-                index={index}
-                control={control}
-                register={register}
-                errors={errors}
-                remove={remove}
-                insert={insert}
-                setValue={setValue}
-                getValues={getValues}
-                reset={reset}
-                profile={profile}
-              />
-            </SortableItem>
-          ))}
-        </SortableSection>
-        </div>
+        <SkillTagInput
+          items={tagItems}
+          onAdd={handleAdd}
+          onRemove={handleRemove}
+          onToggle={handleToggle}
+        />
       </div>
-
-      <AddItemPanel title="Add a skill" buttonLabel="Add skill" onClick={() => append({ value: "" })} />
     </form>
   );
 }
