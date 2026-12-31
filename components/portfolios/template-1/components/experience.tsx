@@ -66,7 +66,7 @@ const Experience = ({
                 )}
               </div>
               {exp.period && (
-                <span className="text-[10px] font-mono text-zinc-600 shrink-0 pt-0.5">
+                <span className="text-[10px] text-zinc-600 shrink-0 pt-0.5">
                   {exp.period}
                 </span>
               )}
@@ -100,7 +100,7 @@ const Experience = ({
               sectionCtx.onSectionChange("experience");
             }
           }}
-          className="inline-flex items-center gap-1.5 mt-6 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors font-mono cursor-pointer"
+          className="inline-flex items-center gap-1.5 mt-6 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
         >
           <span>See all experience ({experiences.length})</span>
           <ArrowRight size={11} />

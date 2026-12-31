@@ -73,7 +73,7 @@ export default function NotFound() {
       <section className="max-w-xl mx-auto text-center flex flex-col items-center">
         <LoupeSvg />
 
-        <p className="mt-8 mb-4 font-mono text-[0.72rem] tracking-[0.3em] text-(--lf-accent-text) uppercase">
+        <p className="mt-8 mb-3 font-serif-display text-[4.5rem] sm:text-[6.5rem] leading-[0.9] font-normal tracking-tight text-(--lf-accent-text)">
           404
         </p>
 

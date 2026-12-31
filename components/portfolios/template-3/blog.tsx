@@ -49,7 +49,7 @@ export function Template3Blog({ profile, blog }: BlogPageProps) {
 
       <main className="mx-auto px-6 py-14 sm:py-20" style={{ maxWidth: 740 }}>
         <header className="mb-10 text-left">
-          <div className="flex items-center gap-4 text-xs text-neutral-500 font-mono mb-4">
+          <div className="flex items-center gap-4 text-xs text-neutral-500 mb-4">
             <span className="flex items-center gap-1">
               <Calendar size={12} />
               {blog.formattedDate}

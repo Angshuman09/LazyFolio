@@ -301,7 +301,7 @@ export function ExperienceCard({
                   </span>
                 )}
                 {dateRange && (
-                  <span className="inline-flex items-center gap-1.5 text-[0.68rem] text-(--lf-muted) font-mono bg-(--lf-bg) px-2.5 py-1 rounded-md border border-(--lf-border)">
+                  <span className="inline-flex items-center gap-1.5 text-[0.68rem] text-(--lf-muted) bg-(--lf-bg) px-2.5 py-1 rounded-md border border-(--lf-border)">
                     <Calendar size={11} className="text-(--lf-accent-text) shrink-0" />
                     <span>{dateRange}</span>
                   </span>

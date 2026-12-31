@@ -17,8 +17,8 @@ const Links = ({
   if (links.length === 0 && !bookCallLink) return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-x-1 gap-y-2 mb-2 mt-1 justify-between">
-      <div className="flex gap-1">
+    <div className="flex flex-wrap items-center gap-x-1 gap-y-2 mb-2 mt-1">
+      <div className="flex flex-wrap items-center gap-x-1 gap-y-2">
       {links.map((link, idx) => (
         <span key={link.id} className="flex items-center gap-1">
           {idx > 0 && (
@@ -46,7 +46,7 @@ const Links = ({
       </div>
 
       {bookCallLink && (
-        <>
+        <span className="flex items-center gap-1">
           {links.length > 0 && (
             <span className="text-[13px] mx-1 select-none" style={{ color: "#D1C4B8" }}>
               ·
@@ -60,7 +60,7 @@ const Links = ({
           >
             book a call
           </Link>
-        </>
+        </span>
       )}
     </div>
   );

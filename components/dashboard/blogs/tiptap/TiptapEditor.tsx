@@ -378,7 +378,7 @@ export function TiptapEditor({
         </div>
 
         <div className="flex items-center gap-4 shrink-0">
-          <div className="text-xs text-(--lf-muted) font-mono hidden sm:block">
+          <div className="text-xs text-(--lf-muted) hidden sm:block">
             {wordCount} words &middot; {charCount} chars
           </div>
 

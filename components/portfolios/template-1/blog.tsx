@@ -51,7 +51,7 @@ export function Template1Blog({ profile, blog }: BlogPageProps) {
 
       <main className="max-w-2xl mx-auto px-6 py-14 sm:py-20">
         <header className="mb-10 text-left">
-          <div className="flex items-center gap-4 text-xs text-stone-400 font-mono mb-4">
+          <div className="flex items-center gap-4 text-xs text-stone-400 mb-4">
             <span className="flex items-center gap-1">
               <Calendar size={12} />
               {blog.formattedDate}

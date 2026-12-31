@@ -12,6 +12,7 @@ import { signOut } from "@/lib/auth/auth-client";
 import ProfileMenuOpen from "./profile-menu-open";
 import { GithubIcon } from "@/components/icons/GithubIcon";
 import type { IconHandle } from "@/components/icons/types";
+import { handleSectionLinkClick } from "@/lib/utils/smooth-scroll";
 
 import {
   Tooltip,
@@ -68,6 +69,7 @@ const Navbar = () => {
               <Link
                 href={item.href}
                 className="lf-focus rounded-full px-3 py-1.5 hover:text-(--lf-ink) hover:bg-(--lf-surface) transition-colors duration-150"
+                onClick={(e) => handleSectionLinkClick(e, item.href, router.push)}
               >
                 {item.label}
               </Link>
@@ -209,7 +211,10 @@ const Navbar = () => {
             key={item.label}
             href={item.href}
             className="lf-focus rounded-lg px-3 py-2.5 text-[0.85rem] font-medium text-(--lf-muted) hover:text-(--lf-ink) hover:bg-(--lf-surface) transition-colors"
-            onClick={() => setMenuOpen(false)}
+            onClick={(e) => {
+              handleSectionLinkClick(e, item.href, router.push);
+              setMenuOpen(false);
+            }}
           >
             {item.label}
           </Link>

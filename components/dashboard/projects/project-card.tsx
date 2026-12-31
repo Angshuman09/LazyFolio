@@ -394,7 +394,7 @@ export function ProjectCard({
                       </span>
                     ))}
                     {techList.length > 4 && (
-                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-(--lf-bg) text-(--lf-muted) border border-(--lf-border) text-[0.65rem] font-mono">
+                      <span className="inline-flex items-center px-1.5 py-0.5 rounded-md bg-(--lf-bg) text-(--lf-muted) border border-(--lf-border) text-[0.65rem]">
                         +{techList.length - 4}
                       </span>
                     )}

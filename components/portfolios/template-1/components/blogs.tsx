@@ -47,7 +47,7 @@ const Blogs = ({
                 {(blog.readTime || blog.url) && (
                   <div className="flex items-center gap-2 shrink-0">
                     {blog.readTime && (
-                      <span className="text-[10px] font-mono text-zinc-700">
+                      <span className="text-[10px] text-zinc-700">
                         {blog.readTime}
                       </span>
                     )}
@@ -95,7 +95,7 @@ const Blogs = ({
               sectionCtx.onSectionChange("blogs");
             }
           }}
-          className="inline-flex items-center gap-1.5 mt-3 ml-3 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors font-mono cursor-pointer"
+          className="inline-flex items-center gap-1.5 mt-3 ml-3 text-[11px] text-zinc-500 hover:text-zinc-300 transition-colors cursor-pointer"
         >
           <span>See all blogs ({blogs.length})</span>
           <ArrowRight size={11} />

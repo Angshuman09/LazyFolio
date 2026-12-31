@@ -62,7 +62,7 @@ export default function Experience({
                   )}
                 </div>
                 {exp.period && (
-                  <span className="text-[12px] text-neutral-500 font-mono shrink-0">
+                  <span className="text-[12px] text-neutral-500 shrink-0">
                     {exp.period}
                   </span>
                 )}

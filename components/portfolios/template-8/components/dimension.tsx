@@ -61,7 +61,7 @@ export function WidthDimension({ value }: { value: string }) {
           <HorizontalArrow />
           <span className="h-px flex-1 bg-current" />
           <span
-            className="px-1 font-mono text-[11px] leading-none tabular-nums"
+            className="px-1 text-[11px] leading-none tabular-nums"
             style={{ color: VALUE }}
           >
             {value}
@@ -94,7 +94,7 @@ export function DiameterDimension({ value }: { value: string }) {
       <VerticalArrow />
       <span className="w-px flex-1 bg-current" />
       <span
-        className="py-1 font-mono text-[10px] leading-none tabular-nums"
+        className="py-1 text-[10px] leading-none tabular-nums"
         style={{ color: VALUE }}
       >
         {value}

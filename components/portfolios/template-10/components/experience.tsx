@@ -79,7 +79,7 @@ const Experience = ({
                   </div>
                   {exp.period && (
                     <span
-                      className="text-[11px] font-mono shrink-0"
+                      className="text-[11px] shrink-0"
                       style={{ color: "#C4B8AC" }}
                     >
                       {exp.period}

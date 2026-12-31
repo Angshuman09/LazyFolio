@@ -103,7 +103,7 @@ export default function Error({
         </div>
 
         {error.digest && (
-          <p className="mt-8 font-mono text-[0.72rem] text-(--lf-dimmed)">
+          <p className="mt-8 text-[0.72rem] text-(--lf-dimmed)">
             Error ID: {error.digest}
           </p>
         )}

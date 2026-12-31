@@ -44,7 +44,7 @@ const Projects = ({
                        </h3>
                      )}
                      {project.date && (
-                       <span className="text-[11px] font-mono text-[#3D5247]/70">
+                       <span className="text-[11px] text-[#3D5247]/70">
                          {project.date}
                        </span>
                      )}

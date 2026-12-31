@@ -52,7 +52,7 @@ export function Template11Blog({ profile, blog }: BlogPageProps) {
 
       <main className="max-w-[780px] mx-auto my-8 sm:my-10 bg-white px-8 sm:px-14 py-12 shadow-[0_1px_3px_rgba(0,0,0,0.08),0_8px_32px_rgba(0,0,0,0.06)]">
         <header className="mb-10 text-left">
-          <div className="flex items-center gap-4 text-xs font-mono text-[#94A3B8] mb-4">
+          <div className="flex items-center gap-4 text-xs text-[#94A3B8] mb-4">
             <span className="flex items-center gap-1">
               <Calendar size={12} />
               {blog.formattedDate}

@@ -66,7 +66,7 @@ export function Template10Blog({ profile, blog }: BlogPageProps) {
         </nav>
 
         <header className="mb-0">
-          <div className="mb-4 flex items-center gap-4 font-mono text-[11px] text-[#C4B8AC]">
+          <div className="mb-4 flex items-center gap-4 text-[11px] text-[#C4B8AC]">
             <span className="flex items-center gap-1.5">
               <Calendar size={12} />
               {blog.formattedDate}

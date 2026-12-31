@@ -60,7 +60,7 @@ const Projects = ({
 
                     {project.date && (
                       <span
-                        className="text-[11px] font-mono shrink-0"
+                        className="text-[11px] shrink-0"
                         style={{ color: "#9E9080" }}
                       >
                         {project.date}
@@ -105,7 +105,7 @@ const Projects = ({
                 sectionCtx.onSectionChange("projects");
               }
             }}
-            className="inline-flex items-center gap-1.5 mt-8 text-[11px] font-mono transition-colors cursor-pointer hover:underline"
+            className="inline-flex items-center gap-1.5 mt-8 text-[11px] transition-colors cursor-pointer hover:underline"
             style={{ color: "#184E42" }}
           >
             <span>All projects ({projects.length})</span>

@@ -76,7 +76,7 @@ const Blogs = ({
                   <div className="flex items-center gap-2 shrink-0">
                     {blog.readTime && (
                       <span
-                        className="text-[11px] font-mono hidden sm:block"
+                        className="text-[11px] hidden sm:block"
                         style={{ color: "#C4B8AC" }}
                       >
                         {blog.readTime}

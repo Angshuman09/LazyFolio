@@ -43,7 +43,7 @@ export default function Projects({
                   </span>
                   <div className="flex items-center gap-2 shrink-0">
                     {project.date && (
-                      <span className="text-[12px] text-neutral-500 font-mono">
+                      <span className="text-[12px] text-neutral-500">
                         {project.date}
                       </span>
                     )}

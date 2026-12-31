@@ -19,7 +19,7 @@ const ContactLinks = ({
       <Divider />
       <section>
         <SectionHeading>Get in touch</SectionHeading>
-        <div className="flex flex-row gap-2">
+        <div className="flex flex-row flex-wrap gap-x-4 gap-y-2">
           {links.map((link) => (
             <Link
               key={link.id}

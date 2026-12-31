@@ -86,7 +86,7 @@ export function Template8Blog({ profile, blog }: BlogPageProps) {
 
       <main className="mx-auto w-full max-w-[768px] border-x border-[#ececef] max-[800px]:w-[calc(100%-36px)]">
         <div className="px-[27px] pt-12 pb-9 max-[620px]:px-[18px] max-[620px]:pt-9">
-          <div className="mb-4 flex items-center gap-4 font-mono text-[10px] leading-[1.5] text-[#9a9ca5]">
+          <div className="mb-4 flex items-center gap-4 text-[10px] leading-[1.5] text-[#9a9ca5]">
             <span className="flex items-center gap-1.5">
               <Calendar size={11} strokeWidth={1.6} />
               {blog.formattedDate}

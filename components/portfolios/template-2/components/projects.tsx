@@ -46,7 +46,7 @@ const Projects = ({
                           </span>
                         )}
                         {project.date && (
-                          <span className="text-[11px] text-stone-400 font-mono">
+                          <span className="text-[11px] text-stone-400">
                             {project.date}
                           </span>
                         )}
@@ -130,7 +130,7 @@ const Projects = ({
                     sectionCtx.onSectionChange("projects");
                   }
                 }}
-                className="inline-flex items-center gap-1.5 mt-3 ml-3 text-[11px] text-stone-500 hover:text-stone-700 transition-colors font-mono cursor-pointer"
+                className="inline-flex items-center gap-1.5 mt-3 ml-3 text-[11px] text-stone-500 hover:text-stone-700 transition-colors cursor-pointer"
               >
                 <span>See all projects ({projects.length})</span>
                 <ArrowRight size={11} />

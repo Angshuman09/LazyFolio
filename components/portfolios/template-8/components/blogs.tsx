@@ -32,7 +32,7 @@ export default function Blogs({
           {visible.map((blog) => {
             const content = (
               <>
-                <span className="font-mono pt-0.5 text-[10px] leading-[1.45] text-[#9a9ca5] max-[620px]:hidden">
+                <span className=" pt-0.5 text-[10px] leading-[1.45] text-[#9a9ca5] max-[620px]:hidden">
                   {blog.readTime || "NOTE"}
                 </span>
                 <div className="min-w-0">

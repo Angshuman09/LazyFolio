@@ -1,9 +1,9 @@
 import Image from "next/image";
 import Link from "next/link";
 import FooterWordmark from "./footer-wordmark";
+import FooterNavLink from "./footer-nav-link";
 import { navColumns } from "@/lib/constants/sections";
 const Footer = () => {
-
 
   return (
     <footer
@@ -33,13 +33,13 @@ const Footer = () => {
                 <ul className="flex flex-col gap-3">
                   {col.links.map((link) => (
                     <li key={link.label}>
-                      <Link
+                      <FooterNavLink
                         href={link.href}
                         target={ col.heading === "The Cool" ? "_blank" : ""}
                         className="text-[0.83rem] text-(--lf-muted) hover:text-(--lf-ink) transition-colors duration-150"
                       >
                         {link.label}
-                      </Link>
+                      </FooterNavLink>
                     </li>
                   ))}
                 </ul>
@@ -49,9 +49,6 @@ const Footer = () => {
         </div>
 
         <div className="max-w-7xl mx-auto mt-10 pb-4 flex flex-col sm:flex-row items-center justify-between gap-2">
-          {/* suppressHydrationWarning: the year is computed from the clock, so
-              a render straddling midnight on Dec 31 would disagree with the
-              browser's fresh `getFullYear()`. */}
           <p className="text-[0.72rem] text-(--lf-sub)" suppressHydrationWarning>
             © {new Date().getFullYear()} Lazyfolio. All rights reserved.
           </p>

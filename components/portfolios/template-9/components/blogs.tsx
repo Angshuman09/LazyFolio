@@ -59,7 +59,7 @@ const Blogs = ({
                   <div className="flex items-center gap-3 shrink-0">
                     {blog.readTime && (
                       <span
-                        className="text-[11px] font-mono hidden sm:inline"
+                        className="text-[11px] hidden sm:inline"
                         style={{ color: "#A0907E" }}
                       >
                         {blog.readTime}
@@ -105,7 +105,7 @@ const Blogs = ({
                 sectionCtx.onSectionChange("blogs");
               }
             }}
-            className="inline-flex items-center gap-1.5 mt-6 text-[11px] font-mono transition-colors cursor-pointer hover:underline"
+            className="inline-flex items-center gap-1.5 mt-6 text-[11px] transition-colors cursor-pointer hover:underline"
             style={{ color: "#184E42" }}
           >
             <span>All articles ({blogs.length})</span>

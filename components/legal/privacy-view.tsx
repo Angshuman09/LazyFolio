@@ -45,7 +45,7 @@ export default function PrivacyView() {
           <h1 className="font-serif-display text-4xl sm:text-5xl font-normal text-(--lf-ink) tracking-tight mb-3">
             Privacy Policy
           </h1>
-          <p className="text-xs font-mono tracking-wider text-(--lf-sub) mb-6">
+          <p className="text-xs tracking-wider text-(--lf-sub) mb-6">
             Last updated: March 2025
           </p>
           <p className="text-base sm:text-lg text-(--lf-muted) leading-relaxed">

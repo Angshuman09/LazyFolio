@@ -18,7 +18,7 @@ const ContactInfo = ({
       <Divider />
       <section>
         <SectionHeading>Connect</SectionHeading>
-        <div className="flex gap-5">
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-1">
           {contactLinks.map((link) => (
             <Link
               key={link.id}

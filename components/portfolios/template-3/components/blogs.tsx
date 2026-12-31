@@ -40,7 +40,7 @@ export default function Blogs({
                     {blog.title}
                   </span>
                   {blog.readTime && (
-                    <span className="text-[12px] font-mono text-neutral-500 shrink-0">
+                    <span className="text-[12px] text-neutral-500 shrink-0">
                       {blog.readTime}
                     </span>
                   )}

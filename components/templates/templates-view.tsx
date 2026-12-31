@@ -159,7 +159,7 @@ export default function TemplatesView() {
               <div className="pt-4 flex flex-col">
                 <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
                   <h2 className="flex items-baseline gap-2.5 font-semibold text-[1rem] text-(--lf-ink) leading-tight">
-                    <span className="text-[0.7rem] font-mono font-normal text-(--lf-muted) opacity-70">
+                    <span className="text-[0.7rem] font-normal text-(--lf-muted) opacity-70">
                       {String(t.id).padStart(2, "0")}
                     </span>
                     {t.label}
