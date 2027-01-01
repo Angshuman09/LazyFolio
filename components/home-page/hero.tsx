@@ -4,7 +4,7 @@ import { Highlighter } from "../ui/highlighter";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useGetUserProfile } from "@/hooks/profile";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import Image from "next/image";
 import { isReservedUsername } from "@/lib/utils/username";
 import { motion } from "motion/react";
@@ -33,18 +33,14 @@ const Hero = () => {
     const uname = usernameValue.trim().toLowerCase();
 
     if (!uname) {
-      toast.error("Username cannot be empty");
+      notify.save.error("Enter a username first.");
       setisClaiming(false);
       return;
     }
 
     if (isReservedUsername(uname)) {
-      toast(`${uname} can't be a username!`, {
-        style: {
-          borderRadius: '10px',
-          background: '#fff3cd',
-          color: '#856404',
-        },
+      notify.info(`"${uname}" is reserved. Choose another username.`, {
+        id: "username-reserved",
       });
       setisClaiming(false)
       return;
@@ -61,17 +57,17 @@ const Hero = () => {
 
       if (!response.ok) {
         const errorData = await response.json();
-        toast.error(errorData.error);
+        notify.save.error(errorData.error || "Couldn't claim username.");
         return;
       }
 
       const data = await response.json();
       console.log("Username claimed successfully:", data);
-      toast.success("Username claimed successfully!");
+      notify.save.success("Username claimed.");
       setisClaiming(false);
     } catch (error) {
       console.error("Error claiming username. ", error);
-      toast.error("An error occurred while claiming the username.");
+      notify.save.error("Couldn't claim username. Try again.");
       setisClaiming(false);
     } finally {
       setisClaiming(false);

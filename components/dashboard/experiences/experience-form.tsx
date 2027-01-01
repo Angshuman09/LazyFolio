@@ -4,7 +4,7 @@ import { useEffect, useMemo, RefObject } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { experienceSchema, ExperienceSchema } from "@/lib/schemas/experience";
 import { writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { ExperienceCard } from "./experience-card";
@@ -138,7 +138,7 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
       id="dashboard-form"
       ref={formRef}
       onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
-        toast.error("Please fix the highlighted fields before saving.");
+        notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
       <SectionHeading title="Experience" description="Share the roles and work that shaped your professional path." />

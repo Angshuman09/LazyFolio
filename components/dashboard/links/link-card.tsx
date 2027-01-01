@@ -32,7 +32,7 @@ import {
 } from "@/lib/utils/links";
 import {LinksSchema} from "@/lib/schemas/links";
 import { writeDashboardDraft } from "@/lib/cache/dashboard-drafts";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { Switch } from "@/components/ui/switch";
 import {
   Tooltip,
@@ -448,7 +448,7 @@ export function LinkCard({
 
   const onSaveLink = async () => {
     if (!profile?.id) {
-      toast.error("Profile not loaded.");
+      notify.save.error("Profile still loading. Try again.");
       return;
     }
 
@@ -458,7 +458,7 @@ export function LinkCard({
     }
 
     setSaving(true);
-    const toastId = toast.loading("Saving link...");
+    const toastId = notify.save.loading("Saving link");
     const linkType = detectType(result.normalized.url);
     try {
       const payload = await createLink.mutateAsync({
@@ -493,10 +493,10 @@ export function LinkCard({
       );
       setSavedSnapshot(savedLink);
       setIsEditing(false);
-      toast.success("Link saved successfully!", { id: toastId });
+      notify.save.success("Link saved.", { id: toastId });
     } catch (error) {
       console.error("Error saving link:", error);
-      toast.error("An error occurred while saving the link.", { id: toastId });
+      notify.save.error("Couldn't save link. Try again.", { id: toastId });
     } finally {
       setSaving(false);
     }
@@ -518,19 +518,19 @@ export function LinkCard({
     remove(index);
     updateLinksDraft(nextLinks);
     setDeleting(true);
-    const toastId = toast.loading("Deleting link...");
+    const toastId = notify.delete.loading("Deleting link");
     try {
       await deleteLink.mutateAsync(normalizedValues.id);
       // Reset baseline so form is no longer dirty after a successful delete
       reset({ links: nextLinks }, { keepDirty: false });
-      toast.success("Link deleted successfully!", { id: toastId });
+      notify.delete.success("Link removed.", { id: toastId });
     } catch (error) {
       if (deletedLink) {
         insert(index, deletedLink);
         updateLinksDraft(currentLinks);
       }
       console.error("Error deleting link:", error);
-      toast.error("An error occurred while deleting the link.", { id: toastId });
+      notify.delete.error("Couldn't delete link. Try again.", { id: toastId });
     } finally {
       setDeleting(false);
     }
@@ -538,13 +538,13 @@ export function LinkCard({
 
   const handleVisibilityChange = async (isenable: boolean) => {
     if (!normalizedValues.id) {
-      toast.error("Save this link before changing visibility.");
+      notify.save.error("Save this link before changing visibility.");
       return;
     }
 
     const previousValue = normalizedValues.isenable;
-    const loadingToast = toast.loading(
-      isenable ? "Showing link on profile..." : "Hiding link from profile...",
+    const loadingToast = notify.save.loading(
+      isenable ? "Showing link" : "Hiding link",
     );
     setValue(`links.${index}.isenable`, isenable, { shouldDirty: false });
 
@@ -563,13 +563,13 @@ export function LinkCard({
       setSavedSnapshot((snapshot) =>
         snapshot ? { ...snapshot, isenable } : snapshot,
       );
-      toast.success(isenable ? "Link shown on profile." : "Link hidden from profile.", {
+      notify.save.success(isenable ? "Link shown on profile." : "Link hidden from profile.", {
         id: loadingToast,
       });
     } catch (error) {
       setValue(`links.${index}.isenable`, previousValue, { shouldDirty: false });
       console.error("Error updating link visibility:", error);
-      toast.error("Could not update link visibility.", { id: loadingToast });
+      notify.save.error("Couldn't update visibility. Try again.", { id: loadingToast });
     }
   };
 

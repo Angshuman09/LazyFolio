@@ -8,7 +8,7 @@ import {
 } from 'react-hook-form';
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from 'lucide-react';
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { linksFromProfile } from "@/lib/utils/links";
 import { writeDashboardDraft, readDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { LinksSchema } from "@/lib/schemas/links";
@@ -120,7 +120,7 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
       id="dashboard-form"
       ref={formRef}
       onSubmit={handleSubmit(onSubmit, () => {
-        toast.error("Please fix the highlighted fields before saving.");
+        notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
       <SectionHeading title="Links" description="Add the places people can find your work and connect with you." />

@@ -30,7 +30,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { TEMPLATES, NAV, Tab } from "@/components/resources/extras";
 import { useSaveStore, DashboardSection } from "@/lib/utils/save-store";
 import { useSaveShortcut } from "@/hooks/use-save-shortcut";
@@ -218,31 +218,9 @@ export default function DashboardShellLayout({
     verifiedCheckoutRef.current = true;
     pendingCheckoutRef.current = null;
 
-    const toastId = "checkout-verification";
-    const showPersistentToast = (
-      variant: "error" | "info",
-      message: string,
-    ) => {
-      const renderContent = (t: { id: string }) => (
-        <div className="flex items-start gap-3">
-          <span className="leading-snug">{message}</span>
-          <button
-            type="button"
-            onClick={() => toast.dismiss(t.id)}
-            className="shrink-0 text-xs font-medium underline underline-offset-2 opacity-75 hover:opacity-100 cursor-pointer"
-          >
-            Dismiss
-          </button>
-        </div>
-      );
-      if (variant === "error") {
-        toast.error(renderContent, { id: toastId, duration: Infinity });
-      } else {
-        toast(renderContent, { id: toastId, duration: Infinity });
-      }
-    };
-
-    toast.loading("Verifying payment status...", { id: toastId });
+    notify.payment.verifying("Verifying payment status", {
+      description: "This usually takes a moment.",
+    });
 
     const verifyParams = new URLSearchParams();
     if (pending.paymentId) verifyParams.set("payment_id", pending.paymentId);
@@ -275,54 +253,51 @@ export default function DashboardShellLayout({
         });
 
         if (data.outcome === "succeeded" && data.isActive) {
-          toast.success("Payment verified. Supporter access is active.", {
-            id: toastId,
+          notify.payment.success("Payment verified", {
+            description: "Supporter access is now active.",
           });
           return;
         }
 
         if (data.outcome === "failed") {
-          const message = data.chargeConfirmedAbsent
-            ? "Payment failed. No charge was made. Please check your payment method and try again."
-            : "Payment failed. Please verify your billing status before trying again.";
-          showPersistentToast("error", message);
+          notify.payment.error("Payment failed", {
+            description: data.chargeConfirmedAbsent
+              ? "No charge was made. Check your payment method and try again."
+              : "Please check your billing status before trying again.",
+          });
           return;
         }
 
         if (data.outcome === "cancelled") {
           if (data.chargeConfirmedAbsent) {
-            toast("Checkout cancelled. No charge was made.", {
-              id: toastId,
-              duration: 5000,
+            notify.payment.cancelled("Checkout cancelled", {
+              description: "No charge was made.",
             });
           } else {
-            showPersistentToast(
-              "info",
-              "Checkout cancelled. If you completed a payment, check your billing status before retrying.",
-            );
+            notify.payment.pending("Checkout cancelled", {
+              label: "Payment · Attention",
+              description: "If you completed a payment, check billing before retrying.",
+            });
           }
           return;
         }
 
         if (data.outcome === "pending") {
-          showPersistentToast(
-            "info",
-            "Payment is still processing. Access will update once confirmed. Please don't retry yet.",
-          );
+          notify.payment.pending("Payment is processing", {
+            description: "Access updates once confirmed. Please don't retry yet.",
+          });
           return;
         }
 
-        showPersistentToast(
-          "error",
-          "Couldn't verify your payment status yet. Please check billing or refresh in a moment before trying again.",
-        );
+        notify.payment.error("Couldn't verify payment", {
+          description: "Check billing or refresh in a moment before trying again.",
+        });
       })
       .catch(() => {
         void refetchSub();
-        showPersistentToast(
-          "error",
-          "Couldn't verify your payment status yet. Please check billing or refresh in a moment before trying again.",
-        );
+        notify.payment.error("Couldn't verify payment", {
+          description: "Check billing or refresh in a moment before trying again.",
+        });
       });
   }, [session?.user?.id, queryClient, refetchSub]);
 

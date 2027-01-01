@@ -17,7 +17,7 @@ import { Trash2, Pencil, Check, Briefcase, Calendar, Loader2 } from 'lucide-reac
 import { ExperienceSchema } from "@/lib/schemas/experience";
 import { writeDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { useDeleteExperience } from "@/hooks/experience";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { ExperienceProfile } from "@/lib/utils/experience";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateVisibility } from "@/hooks/visibility";
@@ -125,12 +125,12 @@ export function ExperienceCard({
 
   const validateExperience = () => {
     if (!normalizedValues.role) {
-      toast.error("Add a role before saving this experience.");
+      notify.save.error("Add a role first.");
       return false;
     }
 
     if (!normalizedValues.companyName) {
-      toast.error("Add a company name before saving this experience.");
+      notify.save.error("Add a company name first.");
       return false;
     }
 
@@ -138,7 +138,7 @@ export function ExperienceCard({
       normalizedValues.description &&
       normalizedValues.description.trim().length < 10
     ) {
-      toast.error("Experience descriptions must be at least 10 characters.");
+      notify.save.error("Description must be at least 10 characters.");
       return false;
     }
 
@@ -160,18 +160,18 @@ export function ExperienceCard({
     remove(index);
     updateExperienceDraft(nextExperiences);
     setDeleting(true);
-    const toastId = toast.loading("Deleting experience...");
+    const toastId = notify.delete.loading("Deleting experience");
     try {
       await deleteExp.mutateAsync(normalizedValues.id);
       reset({ experiences: nextExperiences }, { keepDirty: false });
-      toast.success("Experience deleted successfully!", { id: toastId });
+      notify.delete.success("Experience removed.", { id: toastId });
     } catch (error) {
       if (deleteExperience) {
         insert(index, deleteExperience);
         updateExperienceDraft(currentExperiences);
       }
       console.error("Error deleting experience:", error);
-      toast.error("An error occurred while deleting the experience.", { id: toastId });
+      notify.delete.error("Couldn't delete experience. Try again.", { id: toastId });
     } finally {
       setDeleting(false);
     }
@@ -224,13 +224,13 @@ export function ExperienceCard({
 
   const handleVisibilityChange = async (isenable: boolean) => {
     if (!normalizedValues.id) {
-      toast.error("Save this experience before changing visibility.");
+      notify.save.error("Save this experience before changing visibility.");
       return;
     }
 
     const previousValue = normalizedValues.isenable;
-    const loadingToast = toast.loading(
-      isenable ? "Showing experience on profile..." : "Hiding experience from profile...",
+    const loadingToast = notify.save.loading(
+      isenable ? "Showing experience" : "Hiding experience",
     );
     setValue(`experiences.${index}.isenable`, isenable, { shouldDirty: false });
 
@@ -249,14 +249,14 @@ export function ExperienceCard({
       setSavedSnapshot((snapshot) =>
         snapshot ? { ...snapshot, isenable } : snapshot,
       );
-      toast.success(
+      notify.save.success(
         isenable ? "Experience shown on profile." : "Experience hidden from profile.",
         { id: loadingToast },
       );
     } catch (error) {
       setValue(`experiences.${index}.isenable`, previousValue, { shouldDirty: false });
       console.error("Error updating experience visibility:", error);
-      toast.error("Could not update experience visibility.", { id: loadingToast });
+      notify.save.error("Couldn't update visibility. Try again.", { id: loadingToast });
     }
   };
 

@@ -9,7 +9,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { projectsSchema, ProjectsSchema } from "@/lib/schemas/projects";
 import { readDashboardDraft, writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { ProfileProject, Props } from "@/lib/types/projects";
@@ -174,7 +174,7 @@ export default function ProjectsForm({ profile, formRef, onSubmit }: Props) {
       id="dashboard-form"
       ref={formRef}
       onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
-        toast.error("Please fix the highlighted fields before saving.");
+        notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
       <SectionHeading title="Projects" description="Highlight the products, experiments, and ideas you have built." />

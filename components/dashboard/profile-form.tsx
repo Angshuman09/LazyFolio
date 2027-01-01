@@ -3,7 +3,7 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { profileSchema, ProfileSchema } from "@/lib/schemas/profile";
 import { useQueryClient } from "@tanstack/react-query";
 import { Props } from "@/lib/types/profile";
@@ -155,17 +155,13 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
     try {
       const username = getValues("username").trim().toLowerCase();
       if (!username) {
-        toast.error("Username cannot be empty");
+        notify.save.error("Enter a username first.");
         return;
       }
 
       if (isReservedUsername(username)) {
-        toast(`${username} can't be a username!`, {
-          style: {
-            borderRadius: '10px',
-            background: '#fff3cd',
-            color: '#856404',
-          },
+        notify.info(`"${username}" is reserved. Choose another username.`, {
+          id: "username-reserved",
         });
         return;
       }
@@ -178,13 +174,13 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
       const data = await response.json();
 
       if (response.ok) {
-        toast.success("Username updated successfully");
+        notify.save.success("Username updated.");
         await queryClient.invalidateQueries({ queryKey: ["profile"] });
       } else {
-        toast.error(data.error || "Failed to update username");
+        notify.save.error(data.error || "Couldn't update username.");
       }
     } catch {
-      toast.error("Failed to update username");
+      notify.save.error("Couldn't update username. Try again.");
     } finally {
       setLoading(false);
     }
@@ -234,7 +230,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || "Failed to save images");
 
-      toast.success("Photos updated successfully");
+      notify.upload.success("Photos updated.");
       setImageSaved(true);
       setTimeout(() => setImageSaved(false), 2500);
       await queryClient.invalidateQueries({ queryKey: ["profile"] });
@@ -246,7 +242,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
       setValue("avatar", undefined);
       setValue("banner", undefined);
     } catch (err: any) {
-      toast.error(err.message || "Something went wrong");
+      notify.upload.error(err.message || "Couldn't update photos. Try again.");
     } finally {
       setImageLoading(false);
     }
@@ -267,7 +263,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
       id="dashboard-form"
       ref={formRef}
       onSubmit={handleSubmit(onSubmit, () => {
-        toast.error("Please fix the highlighted fields before saving.");
+        notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
       <div className="mb-7">

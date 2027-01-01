@@ -8,7 +8,7 @@ import {
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { skillsSchema, SkillsSchema } from "@/lib/schemas/skills";
 import { readDashboardDraft, writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { parseSkill } from "@/lib/utils/skills";
@@ -149,7 +149,7 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
       id="dashboard-form"
       ref={formRef}
       onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
-        toast.error("Please fix the highlighted fields before saving.");
+        notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
       <SectionHeading title="Skills" description="Show the technologies and tools you use with confidence." />

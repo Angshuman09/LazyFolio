@@ -10,7 +10,7 @@ import {
   JetBrains_Mono,
 } from "next/font/google";
 import Providers from "./providers";
-import { Toaster } from "react-hot-toast";
+import { LfToaster } from "@/components/ui/lf-toast";
 import Script from "next/script";
 import { Analytics } from "@vercel/analytics/next"
 import { SpeedInsights } from "@vercel/speed-insights/next"
@@ -159,7 +159,7 @@ export default function RootLayout({
         />
       </head>
       <body className={cn(geist.variable, serif.variable, bricolage.variable, "antialiased selection:bg-(--lf-accent-text) selection:text-white")}>
-        <Toaster position="bottom-right" />
+        <LfToaster />
         <Providers>
           {children}
           {process.env.NEXT_PUBLIC_UMAMI_WEBSITE_ID && (

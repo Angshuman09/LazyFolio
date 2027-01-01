@@ -1,5 +1,5 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 
 export interface SubscriptionInfo {
   id: string;
@@ -60,8 +60,11 @@ export function useCreateCheckoutSession() {
       }
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : "Failed to initiate payment. Please try again.";
-      toast.error(message);
+      const message = err instanceof Error ? err.message : "Couldn't start checkout. Try again.";
+      notify.payment.error("Checkout unavailable", {
+        id: "checkout-error",
+        description: message,
+      });
     },
   });
 }
@@ -84,8 +87,11 @@ export function useOpenCustomerPortal() {
       }
     },
     onError: (err: unknown) => {
-      const message = err instanceof Error ? err.message : "Could not open subscription portal.";
-      toast.error(message);
+      const message = err instanceof Error ? err.message : "Couldn't open billing portal. Try again.";
+      notify.payment.error("Billing portal unavailable", {
+        id: "portal-error",
+        description: message,
+      });
     },
   });
 }

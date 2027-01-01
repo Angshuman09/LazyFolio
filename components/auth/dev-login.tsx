@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { authClient } from "@/lib/auth/auth-client";
 import { Zap, Loader2, KeyRound } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 
 interface DevLoginProps {
   disable: boolean;
@@ -49,18 +49,18 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
         });
 
         if (signUpResult.error) {
-          toast.error(signUpResult.error.message || "Failed to sign in as demo user");
+          notify.auth.error(signUpResult.error.message || "Couldn't sign in as demo user.");
           setLoading(false);
           setDisable(false);
           return;
         }
       }
 
-      toast.success("Signed in as Demo Contributor!");
+      notify.auth.success("Signed in as Demo Contributor.");
       router.replace("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Quick login failed";
-      toast.error(message);
+      notify.auth.error(message);
       setLoading(false);
       setDisable(false);
     }
@@ -69,7 +69,7 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
   const handleCustomSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email || !password) {
-      toast.error("Please enter both email and password");
+      notify.auth.error("Enter both email and password.");
       return;
     }
 
@@ -80,7 +80,7 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
       if (mode === "signin") {
         const result = await authClient.signIn.email({ email, password });
         if (result.error) {
-          toast.error(result.error.message || "Invalid credentials");
+          notify.auth.error(result.error.message || "Invalid credentials.");
           setLoading(false);
           setDisable(false);
           return;
@@ -92,18 +92,18 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
           name: email.split("@")[0],
         });
         if (result.error) {
-          toast.error(result.error.message || "Registration failed");
+          notify.auth.error(result.error.message || "Couldn't create account.");
           setLoading(false);
           setDisable(false);
           return;
         }
       }
 
-      toast.success("Authentication successful!");
+      notify.auth.success("Signed in.");
       router.replace("/dashboard");
     } catch (err: unknown) {
       const message = err instanceof Error ? err.message : "Authentication failed";
-      toast.error(message);
+      notify.auth.error(message);
       setLoading(false);
       setDisable(false);
     }

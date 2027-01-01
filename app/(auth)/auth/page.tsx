@@ -4,7 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import Link from "next/link";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import {
   Loader2,
   ArrowLeft,
@@ -136,7 +136,7 @@ export default function AuthPage() {
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Google sign-in failed";
-      toast.error(msg);
+      notify.auth.error(msg);
       setSocialLoading(null);
     }
   };
@@ -151,7 +151,7 @@ export default function AuthPage() {
       });
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "GitHub sign-in failed";
-      toast.error(msg);
+      notify.auth.error(msg);
       setSocialLoading(null);
     }
   };
@@ -168,14 +168,14 @@ export default function AuthPage() {
       });
 
       if (sendRes?.error) {
-        toast.error(sendRes.error.message || "Failed to send demo sign-in code");
+        notify.auth.error(sendRes.error.message || "Couldn't send demo sign-in code.");
         setLoading(false);
         return;
       }
 
       const code = await fetchDevOtp(demoEmail);
       if (!code) {
-        toast.error("Could not retrieve dev OTP for demo login");
+        notify.auth.error("Couldn't retrieve dev OTP for demo login.");
         setLoading(false);
         return;
       }
@@ -187,16 +187,16 @@ export default function AuthPage() {
       });
 
       if (signInRes?.error) {
-        toast.error(signInRes.error.message || "Failed to sign in as demo");
+        notify.auth.error(signInRes.error.message || "Couldn't sign in as demo.");
         setLoading(false);
         return;
       }
 
-      toast.success("Signed in as Demo Contributor!");
+      notify.auth.success("Signed in as Demo Contributor.");
       router.replace("/dashboard");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Dev login failed";
-      toast.error(msg);
+      notify.auth.error(msg);
       setLoading(false);
     }
   };
@@ -207,7 +207,7 @@ export default function AuthPage() {
     const cleanEmail = email.trim().toLowerCase();
 
     if (!cleanEmail) {
-      toast.error("Please enter your email address");
+      notify.auth.error("Enter your email address.");
       return;
     }
 
@@ -221,12 +221,12 @@ export default function AuthPage() {
         });
 
         if (res?.error) {
-          toast.error(res.error.message || "Failed to send verification code");
+          notify.auth.error(res.error.message || "Couldn't send code. Try again.");
           setLoading(false);
           return;
         }
 
-        toast.success("Verification code sent to your email!");
+        notify.auth.success("Code sent. Check your inbox.");
         setOtp("");
         setDevOtpHint(null);
         setCountdown(60);
@@ -236,7 +236,7 @@ export default function AuthPage() {
         setTimeout(() => checkDevOtp(cleanEmail), 400);
       } catch (err: unknown) {
         const msg = err instanceof Error ? err.message : "Failed to send code";
-        toast.error(msg);
+        notify.auth.error(msg);
         setLoading(false);
       }
       return;
@@ -245,7 +245,7 @@ export default function AuthPage() {
     // Step 2: Verify OTP & sign in (or auto-create account)
     const cleanOtp = otp.trim();
     if (cleanOtp.length !== 6) {
-      toast.error("Please enter the 6-digit verification code");
+      notify.auth.error("Enter the 6-digit code.");
       return;
     }
 
@@ -258,16 +258,16 @@ export default function AuthPage() {
       });
 
       if (res?.error) {
-        toast.error(res.error.message || "Invalid or expired verification code");
+        notify.auth.error(res.error.message || "Invalid or expired code.");
         setLoading(false);
         return;
       }
 
-      toast.success("You're in!");
+      notify.auth.success("Signed in.");
       router.replace("/dashboard");
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Verification failed";
-      toast.error(msg);
+      notify.auth.error(msg);
       setLoading(false);
     }
   };
@@ -277,7 +277,7 @@ export default function AuthPage() {
     if (countdown > 0 || loading) return;
     const cleanEmail = email.trim().toLowerCase();
     if (!cleanEmail) {
-      toast.error("Email address missing");
+      notify.auth.error("Email address missing.");
       return;
     }
 
@@ -289,12 +289,12 @@ export default function AuthPage() {
       });
 
       if (res?.error) {
-        toast.error(res.error.message || "Failed to resend code");
+        notify.auth.error(res.error.message || "Couldn't resend code. Try again.");
         setLoading(false);
         return;
       }
 
-      toast.success("A new verification code has been sent!");
+      notify.auth.success("New code sent. Check your inbox.");
       setOtp("");
       setDevOtpHint(null);
       setCountdown(60);
@@ -303,7 +303,7 @@ export default function AuthPage() {
       otpInputRef.current?.focus();
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Failed to resend code";
-      toast.error(msg);
+      notify.auth.error(msg);
       setLoading(false);
     }
   };
@@ -397,7 +397,7 @@ export default function AuthPage() {
                 type="button"
                 onClick={() => {
                   setOtp(devOtpHint);
-                  toast.success("Dev OTP filled!");
+                  notify.auth.info("Dev OTP filled.");
                 }}
                 className="text-[11px] font-semibold text-(--lf-accent-text) hover:underline cursor-pointer"
               >

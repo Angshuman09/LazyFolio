@@ -5,7 +5,7 @@ import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
 import { useWatch } from "react-hook-form";
 import Image from "next/image";
 import { BookOpen, X, Loader2, Trash2 } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 
 import { editorExtensions } from "./extensions";
 import { Toolbar } from "./Toolbar";
@@ -110,47 +110,37 @@ export function TiptapEditor({
 
       // Image upload requires a supporter account
       if (!isSubscribed) {
-        toast(
-          (t) => (
-            <span className="text-sm">
-              Image uploads are for supporters.{" "}
-              <button
-                className="font-semibold underline cursor-pointer"
-                onClick={() => {
-                  toast.dismiss(t.id);
-                  onSupportMe?.();
-                }}
-              >
-                Support Lazyfolio →
-              </button>
-            </span>
-          ),
-          { duration: 5000 },
-        );
+        notify.info("Image uploads are for supporters.", {
+          id: "supporter-upload-notice",
+          duration: 5000,
+          action: onSupportMe
+            ? { label: "Support Lazyfolio", onClick: () => onSupportMe() }
+            : undefined,
+        });
         if (fileInputRef.current) fileInputRef.current.value = "";
         return;
       }
 
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        toast.error("Only JPEG, PNG, GIF, and WebP images are supported.");
+        notify.upload.error("Use a JPEG, PNG, GIF, or WebP image.");
         return;
       }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        toast.error("Image must be smaller than 10 MB.");
+        notify.upload.error("Image must be 10 MB or smaller.");
         return;
       }
 
       const altText = file.name.replace(/\.[^.]+$/, "");
-      const toastId = toast.loading("Uploading image to Cloudinary...");
+      const toastId = notify.upload.loading("Uploading image");
 
       try {
         const { url, publicId } = await uploadToCloudinary(file);
         insertImageIntoEditor(editorInstance, url, publicId, altText, insertPos);
-        toast.success("Image uploaded and inserted!", { id: toastId });
+        notify.upload.success("Image added.", { id: toastId });
       } catch (err) {
         console.error("Image upload error:", err);
-        toast.error(
-          err instanceof Error ? err.message : "Failed to upload image.",
+        notify.upload.error(
+          err instanceof Error ? err.message : "Couldn't upload image. Try again.",
           { id: toastId },
         );
       } finally {
@@ -180,7 +170,7 @@ export function TiptapEditor({
 
       pendingDeleteTimersRef.current[img.publicId] = setTimeout(async () => {
         delete pendingDeleteTimersRef.current[img.publicId];
-        const toastId = toast.loading("Deleting removed image from Cloudinary...");
+        const toastId = notify.delete.loading("Removing image");
         try {
           await fetch("/api/dashboard/upload", {
             method: "DELETE",
@@ -188,14 +178,11 @@ export function TiptapEditor({
             body: JSON.stringify({ publicId: img.publicId }),
           });
           deletedPublicIdsRef.current.add(img.publicId);
-          toast.success("Removed image deleted from Cloudinary.", {
+          notify.delete.success("Image removed.", { id: toastId });
+        } catch {
+          notify.delete.error("Image removed from editor, but storage delete failed.", {
             id: toastId,
           });
-        } catch {
-          toast.error(
-            "Image was removed, but Cloudinary deletion failed.",
-            { id: toastId },
-          );
         }
       }, 900);
     });
@@ -322,7 +309,7 @@ export function TiptapEditor({
 
     setIsDeletingImage(true);
     setDeletingPublicId(img.publicId);
-    const toastId = toast.loading("Deleting image...");
+    const toastId = notify.delete.loading("Deleting image");
 
     try {
       await fetch("/api/dashboard/upload", {
@@ -346,10 +333,10 @@ export function TiptapEditor({
       });
       view.dispatch(tr);
 
-      toast.success("Image deleted.", { id: toastId });
+      notify.delete.success("Image removed.", { id: toastId });
       setImageToDelete(null);
     } catch {
-      toast.error("Failed to delete image. Please try again.", {
+      notify.delete.error("Couldn't delete image. Try again.", {
         id: toastId,
       });
     } finally {
@@ -397,23 +384,13 @@ export function TiptapEditor({
         editor={editor}
         onImageClick={() => {
           if (!isSubscribed) {
-            toast(
-              (t) => (
-                <span className="text-sm">
-                  Image uploads are for supporters.{" "}
-                  <button
-                    className="font-semibold underline cursor-pointer"
-                    onClick={() => {
-                      toast.dismiss(t.id);
-                      onSupportMe?.();
-                    }}
-                  >
-                    Support Lazyfolio →
-                  </button>
-                </span>
-              ),
-              { duration: 5000 },
-            );
+            notify.info("Image uploads are for supporters.", {
+              id: "supporter-upload-notice",
+              duration: 5000,
+              action: onSupportMe
+                ? { label: "Support Lazyfolio", onClick: () => onSupportMe() }
+                : undefined,
+            });
             onSupportMe?.();
             return;
           }

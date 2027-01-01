@@ -7,7 +7,7 @@ import {
   useWatch,
 } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 import { useRouter } from "next/navigation";
 import { blogsSchema, BlogsSchema } from "@/lib/schemas/blogs";
 import {
@@ -162,7 +162,7 @@ export default function BlogsForm({
     if (blog?.id) {
       router.push(`/p/${blog.id}/edit`);
     } else {
-      toast.error("Save the article first to open the editor.");
+      notify.save.error("Save the article first to open the editor.");
     }
   };
 
@@ -179,7 +179,7 @@ export default function BlogsForm({
         id="dashboard-form"
         ref={formRef}
         onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
-          toast.error("Please fix the highlighted fields before saving.");
+          notify.save.error("Fix the highlighted fields before saving.");
         })}
       >
         <SectionHeading

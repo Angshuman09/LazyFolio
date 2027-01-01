@@ -18,7 +18,7 @@ import { useEffect, useState } from 'react';
 import { ProjectsSchema } from '@/lib/schemas/projects';
 import { ProfileProject } from '@/lib/types/projects';
 import { writeDashboardDraft } from '@/lib/cache/dashboard-drafts';
-import toast from 'react-hot-toast';
+import { notify } from "@/lib/toast";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateVisibility } from "@/hooks/visibility";
 import { DatePicker } from "@/components/ui/date-picker";
@@ -153,17 +153,17 @@ export function ProjectCard({
   
     const onSaveProject = async () => {
       if (!profile?.id) {
-        toast.error("Profile not loaded.");
+        notify.save.error("Profile still loading. Try again.");
         return;
       }
   
       if (!normalizedValues.title) {
-        toast.error("Please add a title before saving this project.");
+        notify.save.error("Add a title before saving this project.");
         return;
       }
   
       setSaving(true);
-      const toastId = toast.loading("Saving project...");
+      const toastId = notify.save.loading("Saving project");
       try {
         const payload = await createProject.mutateAsync({
           project: {
@@ -209,10 +209,10 @@ export function ProjectCard({
         );
         setSavedSnapshot(savedProject);
         setIsEditing(false);
-        toast.success("Project saved successfully!", { id: toastId });
+        notify.save.success("Project saved.", { id: toastId });
       } catch (error) {
         console.error("Error saving project:", error);
-        toast.error("An error occurred while saving the project.", { id: toastId });
+        notify.save.error("Couldn't save project. Try again.", { id: toastId });
       } finally {
         setSaving(false);
       }
@@ -233,18 +233,18 @@ export function ProjectCard({
       remove(index);
       updateProjectsDraft(nextProjects);
       setDeleting(true);
-      const toastId = toast.loading("Deleting project...");
+      const toastId = notify.delete.loading("Deleting project");
       try {
         await deleteProject.mutateAsync(normalizedValues.id);
         reset({ projects: nextProjects }, { keepDirty: false });
-        toast.success("Project deleted successfully!", { id: toastId });
+        notify.delete.success("Project removed.", { id: toastId });
       } catch (error) {
         if (deletedProject) {
           insert(index, deletedProject);
           updateProjectsDraft(currentProjects);
         }
         console.error("Error deleting project:", error);
-        toast.error("An error occurred while deleting the project.", { id: toastId });
+        notify.delete.error("Couldn't delete project. Try again.", { id: toastId });
       } finally {
         setDeleting(false);
       }
@@ -280,7 +280,7 @@ export function ProjectCard({
 
     const onDoneEditing = () => {
       if (!normalizedValues.title) {
-        toast.error("Please add a title before completing this project card.");
+        notify.save.error("Add a title first.");
         return;
       }
   
@@ -296,13 +296,13 @@ export function ProjectCard({
 
     const handleVisibilityChange = async (isenable: boolean) => {
       if (!normalizedValues.id) {
-        toast.error("Save this project before changing visibility.");
+        notify.save.error("Save this project before changing visibility.");
         return;
       }
 
       const previousValue = normalizedValues.isenable;
-      const loadingToast = toast.loading(
-        isenable ? "Showing project on profile..." : "Hiding project from profile...",
+      const loadingToast = notify.save.loading(
+        isenable ? "Showing project" : "Hiding project",
       );
       setValue(`projects.${index}.isenable`, isenable, { shouldDirty: false });
 
@@ -321,14 +321,14 @@ export function ProjectCard({
         setSavedSnapshot((snapshot) =>
           snapshot ? { ...snapshot, isenable } : snapshot,
         );
-        toast.success(
+        notify.save.success(
           isenable ? "Project shown on profile." : "Project hidden from profile.",
           { id: loadingToast },
         );
       } catch (error) {
         setValue(`projects.${index}.isenable`, previousValue, { shouldDirty: false });
         console.error("Error updating project visibility:", error);
-        toast.error("Could not update project visibility.", { id: loadingToast });
+        notify.save.error("Couldn't update visibility. Try again.", { id: loadingToast });
       }
     };
   

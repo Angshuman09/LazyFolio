@@ -20,7 +20,7 @@ import {  type FieldArrayWithId,
     UseFormRegister,
     UseFormSetValue,
     useWatch} from 'react-hook-form';
-import toast from 'react-hot-toast';
+import { notify } from "@/lib/toast";
 import { Switch } from "@/components/ui/switch";
 import { useUpdateVisibility } from "@/hooks/visibility";
 
@@ -131,18 +131,18 @@ export function BlogCard({
       remove(index);
       updateBlogsDraft(nextBlogs);
       setDeleting(true);
-      const toastId = toast.loading("Deleting blog...");
+      const toastId = notify.delete.loading("Deleting blog");
       try {
         await deleteBlog.mutateAsync(normalizedValues.id);
         reset({ blogs: nextBlogs }, { keepDirty: false });
-        toast.success("Blog deleted successfully!", { id: toastId });
+        notify.delete.success("Blog removed.", { id: toastId });
       } catch (error) {
         if (deletedBlog) {
           insert(index, deletedBlog);
           updateBlogsDraft(currentBlogs);
         }
         console.error("Error deleting blog:", error);
-        toast.error("An error occurred while deleting the blog.", { id: toastId });
+        notify.delete.error("Couldn't delete blog. Try again.", { id: toastId });
       } finally {
         setDeleting(false);
       }
@@ -179,18 +179,18 @@ export function BlogCard({
   
     const onDoneEditing = () => {
       if (!normalizedValues.title) {
-        toast.error("Add a title before completing this post.");
+        notify.save.error("Add a title before saving this post.");
         return;
       }
   
       const isInternal = normalizedValues.type === "INTERNAL";
       if (!isInternal && !normalizedValues.blogLink) {
-        toast.error("Add a URL before completing this blog link.");
+        notify.save.error("Add a URL before saving this link.");
         return;
       }
 
       if (!isInternal && !isValidUrl(normalizedValues.blogLink)) {
-        toast.error("Please enter a valid URL before completing this post.");
+        notify.save.error("Enter a valid URL before saving.");
         return;
       }
   
@@ -206,13 +206,13 @@ export function BlogCard({
 
     const handleVisibilityChange = async (isEnabled: boolean) => {
       if (!normalizedValues.id) {
-        toast.error("Save this blog before changing visibility.");
+        notify.save.error("Save this blog before changing visibility.");
         return;
       }
 
       const previousValue = normalizedValues.isEnabled;
-      const loadingToast = toast.loading(
-        isEnabled ? "Showing blog on profile..." : "Hiding blog from profile...",
+      const loadingToast = notify.save.loading(
+        isEnabled ? "Showing blog" : "Hiding blog",
       );
       setValue(`blogs.${index}.isEnabled`, isEnabled, { shouldDirty: false });
 
@@ -231,14 +231,14 @@ export function BlogCard({
         setSavedSnapshot((snapshot) =>
           snapshot ? { ...snapshot, isEnabled } : snapshot,
         );
-        toast.success(
+        notify.save.success(
           isEnabled ? "Blog shown on profile." : "Blog hidden from profile.",
           { id: loadingToast },
         );
       } catch (error) {
         setValue(`blogs.${index}.isEnabled`, previousValue, { shouldDirty: false });
         console.error("Error updating blog visibility:", error);
-        toast.error("Could not update blog visibility.", { id: loadingToast });
+        notify.save.error("Couldn't update visibility. Try again.", { id: loadingToast });
       }
     };
   

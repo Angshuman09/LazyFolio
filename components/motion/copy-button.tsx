@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { TextMorph } from "@/components/motion/text-morph";
 import { EASE_OUT, SPRING_PRESS, SPRING_SWAP } from "@/lib/ease";
 import { cn } from "@/lib/utils";
+import { notify } from "@/lib/toast";
 
 export const copyButtonMessages = {
   copy: "Copy",
@@ -95,9 +96,11 @@ export function CopyButton({
           try {
             await navigator.clipboard.writeText(text);
           } catch {
+            notify.copy.error("Couldn't copy link. Select it manually.");
             return;
           }
           setCopied(true);
+          notify.copy.success("Link copied.");
           onCopy?.(text);
           clearTimeout(timer.current);
           timer.current = setTimeout(() => setCopied(false), timeout);

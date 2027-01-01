@@ -7,7 +7,7 @@ import { useEditor, EditorContent, type JSONContent } from "@tiptap/react";
 import { useQueryClient } from "@tanstack/react-query";
 import Image from "next/image";
 import { ArrowLeft, Check, Loader2, RotateCw, Trash2 } from "lucide-react";
-import toast from "react-hot-toast";
+import { notify } from "@/lib/toast";
 
 import { authClient } from "@/lib/auth/auth-client";
 import { useGetSubscription } from "@/hooks/subscription";
@@ -398,7 +398,7 @@ export function ArticleEditor({
     clearTimers();
     retryCountRef.current = 0;
     void executeSave().catch(() => {
-      toast.error("Still unable to save. Check your connection.");
+      notify.save.error("Still couldn't save. Check your connection.");
     });
   }, [clearTimers, executeSave]);
 
@@ -503,7 +503,7 @@ export function ArticleEditor({
         const res = await fetch(`/api/dashboard/blogs/${initialArticleId}`);
         if (!res.ok) {
           if (!cancelled) {
-            toast.error("Could not load article. Redirecting…");
+            notify.save.error("Couldn't load article. Redirecting.");
             router.replace("/dashboard?tab=articles");
           }
           return;
@@ -531,7 +531,7 @@ export function ArticleEditor({
         }
       } catch {
         if (!cancelled && !cachedArticle) {
-          toast.error("Failed to load article.");
+          notify.save.error("Couldn't load article.");
           router.replace("/dashboard?tab=articles");
         }
       } finally {
@@ -586,24 +586,24 @@ export function ArticleEditor({
       }
 
       if (!ALLOWED_IMAGE_TYPES.includes(file.type)) {
-        toast.error("Only JPEG, PNG, GIF, and WebP images are supported.");
+        notify.upload.error("Use a JPEG, PNG, GIF, or WebP image.");
         return;
       }
       if (file.size > MAX_IMAGE_SIZE_BYTES) {
-        toast.error("Image must be smaller than 10 MB.");
+        notify.upload.error("Image must be 10 MB or smaller.");
         return;
       }
 
       const altText = file.name.replace(/\.[^.]+$/, "");
-      const toastId = toast.loading("Uploading image…");
+      const toastId = notify.upload.loading("Uploading image");
 
       try {
         const { url, publicId } = await uploadToCloudinary(file);
         insertImageIntoEditor(editorInstance, url, publicId, altText, insertPos);
-        toast.success("Image uploaded!", { id: toastId });
+        notify.upload.success("Image added.", { id: toastId });
       } catch (err) {
-        toast.error(
-          err instanceof Error ? err.message : "Failed to upload image.",
+        notify.upload.error(
+          err instanceof Error ? err.message : "Couldn't upload image. Try again.",
           { id: toastId },
         );
       } finally {
@@ -735,7 +735,7 @@ export function ArticleEditor({
         await executeSave();
       } catch {
         // Proceed anyway if user chooses to leave? Warn instead.
-        toast.error("Could not save latest changes before leaving.");
+        notify.save.error("Couldn't save latest changes before leaving.");
         return;
       }
     }
@@ -751,10 +751,10 @@ export function ArticleEditor({
 
     try {
       await executeSave({ publishOverride: nextState, forceCreate: true });
-      toast.success(nextState ? "Article published!" : "Switched to draft.");
+      notify.save.success(nextState ? "Article published." : "Moved to drafts.");
     } catch {
       setIsPublished(!nextState);
-      toast.error("Failed to update status.");
+      notify.save.error("Couldn't update status. Try again.");
     } finally {
       setIsTogglingPublish(false);
     }
@@ -766,7 +766,7 @@ export function ArticleEditor({
 
     setIsDeletingImage(true);
     setDeletingPublicId(img.publicId);
-    const toastId = toast.loading("Deleting image…");
+    const toastId = notify.delete.loading("Deleting image");
 
     try {
       await fetch("/api/dashboard/upload", {
@@ -790,10 +790,10 @@ export function ArticleEditor({
       });
       view.dispatch(tr);
 
-      toast.success("Image deleted.", { id: toastId });
+      notify.delete.success("Image removed.", { id: toastId });
       setImageToDelete(null);
     } catch {
-      toast.error("Failed to delete image.", { id: toastId });
+      notify.delete.error("Couldn't delete image. Try again.", { id: toastId });
     } finally {
       setIsDeletingImage(false);
       setDeletingPublicId(null);
