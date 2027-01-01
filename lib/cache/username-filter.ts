@@ -67,9 +67,12 @@ class BloomFilter {
     return [h1, h2, h3];
   }
 
-  public add(item: string): void {
+  public add(item: string, quiet: boolean = false): void {
     if (!item) return;
     const hashes = this.getHashes(item);
+    if (!quiet) {
+      console.log(`[bloom] ADD "${item.toLowerCase().trim()}" set bits [${hashes.join(", ")}]`);
+    }
     for (const h of hashes) {
       const byteIndex = Math.floor(h / 8);
       const bitIndex = h % 8;
@@ -77,15 +80,21 @@ class BloomFilter {
     }
   }
 
-  public has(item: string): boolean {
+  public has(item: string, quiet: boolean = false): boolean {
     if (!item) return false;
     const hashes = this.getHashes(item);
     for (const h of hashes) {
       const byteIndex = Math.floor(h / 8);
       const bitIndex = h % 8;
       if ((this.bits[byteIndex] & (1 << bitIndex)) === 0) {
+        if (!quiet) {
+          console.log(`[bloom] HAS "${item.toLowerCase().trim()}" check bits [${hashes.join(", ")}] => MISS at bit ${h}`);
+        }
         return false; // Definitely not present
       }
+    }
+    if (!quiet) {
+      console.log(`[bloom] HAS "${item.toLowerCase().trim()}" check bits [${hashes.join(", ")}] => HIT (all bits set)`);
     }
     return true; // Might be present
   }
@@ -113,9 +122,9 @@ const CACHE_TTL_MS = 5 * 60 * 1000; // 5 minutes in memory
 /**
  * Register a known username in the Bloom filter.
  */
-export function registerUsernameInFilter(username: string): void {
+export function registerUsernameInFilter(username: string, quiet: boolean = false): void {
   if (username) {
-    bloomFilter.add(username);
+    bloomFilter.add(username, quiet);
   }
 }
 
@@ -134,6 +143,7 @@ const NEGATIVE_TRUST_MS = 60 * 1000;
  */
 export function markUsernameFilterSeeded(): void {
   globalStore.__lf_bloom_filter_seeded_at__ = Date.now();
+  console.log(`[bloom] Filter marked as SEEDED at ${new Date(globalStore.__lf_bloom_filter_seeded_at__).toISOString()}`);
 }
 
 /**
@@ -157,8 +167,14 @@ export function isUsernameFilterSeedFresh(): boolean {
  */
 export function usernameDefinitelyAbsent(username: string): boolean {
   if (!username) return false;
-  if (!isUsernameFilterSeedFresh()) return false;
-  return !bloomFilter.has(username);
+  if (!isUsernameFilterSeedFresh()) {
+    console.log(`[bloom] SKIP negative check for "${username}" (seed missing/stale — failing open to DB)`);
+    return false;
+  }
+  const present = bloomFilter.has(username);
+  const absent = !present;
+  console.log(`[bloom] CHECK "${username}" => ${absent ? "DEFINITELY ABSENT (skip DB)" : "MAYBE PRESENT (continue to cache/DB)"}`);
+  return absent;
 }
 
 /**
@@ -168,11 +184,16 @@ export function getProfileFromMemoryCache<T>(username: string): T | null {
   if (!username) return null;
   const key = username.toLowerCase().trim();
   const entry = profileCache.get(key);
-  if (!entry) return null;
-  if (Date.now() > entry.expiresAt) {
-    profileCache.delete(key);
+  if (!entry) {
+    console.log(`[cache] MEMORY profile GET "${key}" => MISS (not cached)`);
     return null;
   }
+  if (Date.now() > entry.expiresAt) {
+    profileCache.delete(key);
+    console.log(`[cache] MEMORY profile GET "${key}" => EXPIRED (evicted)`);
+    return null;
+  }
+  console.log(`[cache] MEMORY profile GET "${key}" => HIT`);
   return entry.data as T;
 }
 
@@ -182,6 +203,7 @@ export function getProfileFromMemoryCache<T>(username: string): T | null {
 export function setProfileInMemoryCache(username: string, data: unknown): void {
   if (!username) return;
   const key = username.toLowerCase().trim();
+  console.log(`[cache] MEMORY profile SET "${key}" ttl=${CACHE_TTL_MS}ms (also priming bloom filter)`);
   bloomFilter.add(key);
   profileCache.set(key, {
     data,
@@ -195,5 +217,6 @@ export function setProfileInMemoryCache(username: string, data: unknown): void {
 export function invalidateProfileMemoryCache(username?: string | null): void {
   if (!username) return;
   const key = username.toLowerCase().trim();
-  profileCache.delete(key);
+  const existed = profileCache.delete(key);
+  console.log(`[cache] MEMORY profile INVALIDATE "${key}" (${existed ? "removed" : "was not cached"})`);
 }

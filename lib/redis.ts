@@ -29,6 +29,7 @@ export const redis: Redis | null = (() => {
 
   if (!isValidEnv(url) || !isValidEnv(token)) {
     globalForRedis.__lf_upstash_redis__ = null;
+    console.log("[redis] Not configured (UPSTASH_REDIS_REST_URL/TOKEN missing or mock) — Redis calls are no-ops");
     return null;
   }
 
@@ -38,6 +39,7 @@ export const redis: Redis | null = (() => {
   });
 
   globalForRedis.__lf_upstash_redis__ = client;
+  console.log("[redis] Client initialized");
   return client;
 })();
 
@@ -56,18 +58,23 @@ export async function checkRateLimit(
   windowSeconds: number,
 ): Promise<{ allowed: boolean; remaining: number }> {
   if (!redis) {
+    console.log(`[redis] checkRateLimit SKIPPED (not configured) key=${key}`);
     return { allowed: true, remaining: limit };
   }
 
   try {
+    console.log(`[redis] checkRateLimit INCR key=${key} limit=${limit} window=${windowSeconds}s`);
     const pipeline = redis.pipeline();
     pipeline.incr(key);
     pipeline.expire(key, windowSeconds, "NX");
     const [count] = await pipeline.exec<[number, number]>();
     const current = Number(count) || 0;
+    const allowed = current <= limit;
+    const remaining = Math.max(0, limit - current);
+    console.log(`[redis] checkRateLimit RESULT key=${key} count=${current} allowed=${allowed} remaining=${remaining}`);
     return {
-      allowed: current <= limit,
-      remaining: Math.max(0, limit - current),
+      allowed,
+      remaining,
     };
   } catch (error) {
     console.error("[redis] Rate limit check failed:", error);
@@ -85,9 +92,17 @@ export async function getUsernameExistsFromRedis(
   if (!redis || !username) return null;
 
   try {
-    const value = await redis.get<string>(`${USERNAME_KEY_PREFIX}${username}`);
-    if (value === "1") return true;
-    if (value === "0") return false;
+    const redisKey = `${USERNAME_KEY_PREFIX}${username}`;
+    const value = await redis.get<string>(redisKey);
+    if (value === "1") {
+      console.log(`[redis] GET ${redisKey} => HIT (exists=true)`);
+      return true;
+    }
+    if (value === "0") {
+      console.log(`[redis] GET ${redisKey} => HIT (exists=false)`);
+      return false;
+    }
+    console.log(`[redis] GET ${redisKey} => MISS`);
     return null;
   } catch (error) {
     console.error("[redis] Username lookup failed:", error);
@@ -102,9 +117,10 @@ export async function setUsernameExistsInRedis(
   if (!redis || !username) return;
 
   try {
-    await redis.set(`${USERNAME_KEY_PREFIX}${username}`, exists ? "1" : "0", {
-      ex: exists ? USERNAME_FOUND_TTL_S : USERNAME_MISS_TTL_S,
-    });
+    const redisKey = `${USERNAME_KEY_PREFIX}${username}`;
+    const ttl = exists ? USERNAME_FOUND_TTL_S : USERNAME_MISS_TTL_S;
+    await redis.set(redisKey, exists ? "1" : "0", { ex: ttl });
+    console.log(`[redis] SET ${redisKey}=${exists ? "1" : "0"} ttl=${ttl}s`);
   } catch (error) {
     console.error("[redis] Username cache write failed:", error);
   }
@@ -114,7 +130,9 @@ export async function deleteUsernameFromRedis(username: string): Promise<void> {
   if (!redis || !username) return;
 
   try {
-    await redis.del(`${USERNAME_KEY_PREFIX}${username}`);
+    const redisKey = `${USERNAME_KEY_PREFIX}${username}`;
+    await redis.del(redisKey);
+    console.log(`[redis] DEL ${redisKey}`);
   } catch (error) {
     console.error("[redis] Username cache invalidation failed:", error);
   }
@@ -131,7 +149,11 @@ export const betterAuthSecondaryStorage = redis
           const value = await redis.get<string | Record<string, unknown>>(
             `lf:auth:${key}`,
           );
-          if (value === null || value === undefined) return null;
+          if (value === null || value === undefined) {
+            console.log(`[redis] AUTH GET lf:auth:${key} => MISS`);
+            return null;
+          }
+          console.log(`[redis] AUTH GET lf:auth:${key} => HIT`);
           return typeof value === "string" ? value : JSON.stringify(value);
         } catch (error) {
           console.error("[redis] Auth storage get failed:", error);
@@ -142,8 +164,10 @@ export const betterAuthSecondaryStorage = redis
         try {
           if (typeof ttl === "number" && ttl > 0) {
             await redis.set(`lf:auth:${key}`, value, { ex: ttl });
+            console.log(`[redis] AUTH SET lf:auth:${key} ttl=${ttl}s`);
           } else {
             await redis.set(`lf:auth:${key}`, value);
+            console.log(`[redis] AUTH SET lf:auth:${key} (no ttl)`);
           }
         } catch (error) {
           console.error("[redis] Auth storage set failed:", error);
@@ -152,6 +176,7 @@ export const betterAuthSecondaryStorage = redis
       delete: async (key: string): Promise<void> => {
         try {
           await redis.del(`lf:auth:${key}`);
+          console.log(`[redis] AUTH DEL lf:auth:${key}`);
         } catch (error) {
           console.error("[redis] Auth storage delete failed:", error);
         }

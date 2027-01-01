@@ -78,6 +78,7 @@ function ensureUsernameFilterSeeded() {
   if (isUsernameFilterSeedFresh()) return;
   seedInFlight = (async () => {
     try {
+      console.log("[bloom] Seeding filter from DB usernames...");
       const rows = await prisma.profile.findMany({
         where: { username: { not: null } },
         select: { username: true },
@@ -95,7 +96,8 @@ function ensureUsernameFilterSeeded() {
       // Bloom bits are add-only: refreshes re-add current usernames, while
       // deleted/renamed ones linger as harmless false positives that fall
       // through to the DB. Freshness is tracked via markUsernameFilterSeeded.
-      for (const row of rows) registerUsernameInFilter(row.username!);
+      for (const row of rows) registerUsernameInFilter(row.username!, true);
+      console.log(`[bloom] Seeded ${rows.length} usernames into filter`);
       markUsernameFilterSeeded();
     } catch (error) {
       console.error("[proxy] Could not seed username bloom filter", error);
@@ -113,19 +115,29 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
 
   const cached = cache.get(key);
   if (cached && cached.expiresAt > Date.now()) {
+    console.log(`[lookup] L1 memory cache HIT username="${key}" exists=${cached.exists}`);
     return cached.exists;
   }
-  if (cached) cache.delete(key);
+  if (cached) {
+    cache.delete(key);
+    console.log(`[lookup] L1 memory cache EXPIRED username="${key}"`);
+  } else {
+    console.log(`[lookup] L1 memory cache MISS username="${key}"`);
+  }
 
   // Check shared L2 Redis cache before touching PostgreSQL or seeding the
   // per-instance bloom filter (saves DB roundtrips across serverless instances).
   if (isRedisConfigured()) {
+    console.log(`[lookup] Checking L2 Redis cache for username="${key}"`);
     const redisExists = await getUsernameExistsFromRedis(key);
     if (redisExists !== null) {
+      console.log(`[lookup] L2 Redis cache HIT username="${key}" exists=${redisExists}`);
       remember(key, redisExists);
       return redisExists;
     }
+    console.log(`[lookup] L2 Redis miss for username="${key}" — falling back to DB (bloom filter is only used when Redis is not configured)`);
   } else {
+    console.log(`[lookup] Redis not configured — using in-memory bloom filter for username="${key}"`);
     // Start (once) the background seed that lets the bloom filter answer
     // "definitely does not exist" without touching PostgreSQL.
     ensureUsernameFilterSeeded();
@@ -134,6 +146,7 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
     // before the Map write on purpose; scanner/typo traffic would otherwise
     // flood the bounded 1,000-entry Map and evict real cached positives.
     if (usernameDefinitelyAbsent(key)) {
+      console.log(`[lookup] Bloom filter says username="${key}" does NOT exist — skipping DB`);
       return false;
     }
   }
@@ -144,11 +157,13 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
 
   const lookup = (async () => {
     try {
+      console.log(`[lookup] Querying PostgreSQL for username="${key}"`);
       const profile = await prisma.profile.findUnique({
         where: { username: key },
         select: { id: true },
       });
       const exists = Boolean(profile);
+      console.log(`[lookup] PostgreSQL result username="${key}" exists=${exists}`);
       remember(key, exists);
       void setUsernameExistsInRedis(key, exists);
       return exists;
@@ -167,6 +182,7 @@ export async function portfolioExists(username: string): Promise<PortfolioLookup
 export function invalidatePortfolioLookup(username?: string | null) {
   if (!username) return;
   const key = username.trim().toLowerCase();
+  console.log(`[lookup] Invalidate username="${key}" (L1 memory + L2 Redis)`);
   cache.delete(key);
   void deleteUsernameFromRedis(key);
 }

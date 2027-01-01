@@ -79,9 +79,9 @@ export const metadata: Metadata = {
   category: "technology",
   keywords: [
     "Lazyfolio",
-    "portfolio builder",
+    "your internet home",
     "developer portfolio",
-    "developer portfolio builder",
+    "developer home base",
     "free portfolio website",
     "personal website builder",
     "portfolio templates",

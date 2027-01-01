@@ -43,7 +43,7 @@ Most portfolio sites take an evening (or a weekend) you didn't want to spend pic
 
 ## Preview
 
-![Lazyfolio Dashboard Preview](./public/apppreview.webp)
+![Lazyfolio Dashboard Preview](./public/banner.webp)
 
 ---
 
