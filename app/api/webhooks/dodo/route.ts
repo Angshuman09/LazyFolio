@@ -268,7 +268,8 @@ export async function POST(req: NextRequest) {
           break;
         }
 
-        case "subscription.paused": {
+        case "subscription.paused":
+        case "subscription.on_hold": {
           await prisma.subscription.updateMany({
             where: { userId },
             data: {
@@ -280,15 +281,41 @@ export async function POST(req: NextRequest) {
 
         case "refund.succeeded":
         case "dispute.accepted":
-        case "dispute.lost":
-        case "payment.cancelled":
-        case "payment.failed": {
+        case "dispute.lost": {
           await prisma.subscription.updateMany({
             where: { userId },
             data: {
               status: SubscriptionStatus.INACTIVE,
             },
           });
+          break;
+        }
+
+        case "payment.cancelled":
+        case "payment.failed": {
+          // Only deactivate if this failed/cancelled payment belongs to the
+          // stored subscription (or the user has no currently active period).
+          // Prevents an unrelated retry/new failed checkout from wiping an
+          // existing valid subscription.
+          const currentSub = await prisma.subscription.findUnique({
+            where: { userId },
+            select: { dodoSubscriptionId: true, status: true, currentPeriodEnd: true },
+          });
+          const hasUnexpiredActiveSub =
+            currentSub?.status === SubscriptionStatus.ACTIVE &&
+            (!currentSub.currentPeriodEnd || currentSub.currentPeriodEnd > new Date());
+          const matchesCurrentSub =
+            Boolean(subscriptionId) &&
+            currentSub?.dodoSubscriptionId === subscriptionId;
+
+          if (!hasUnexpiredActiveSub || matchesCurrentSub) {
+            await prisma.subscription.updateMany({
+              where: { userId },
+              data: {
+                status: SubscriptionStatus.INACTIVE,
+              },
+            });
+          }
           break;
         }
 

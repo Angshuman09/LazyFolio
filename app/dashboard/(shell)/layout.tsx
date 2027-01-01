@@ -147,32 +147,184 @@ export default function DashboardShellLayout({
   } = useGetSubscription(!!session?.user?.id);
   const router = useRouter();
   const isSaveDisabled = isSaving || isLoading || isPending;
+  const pendingCheckoutRef = useRef<{
+    paymentId: string | null;
+    subscriptionId: string | null;
+    sessionId: string | null;
+    mock: boolean;
+  } | null>(null);
+  const verifiedCheckoutRef = useRef(false);
 
-
+  // Step 1: Capture checkout return params once on mount and immediately strip
+  // them from the URL so refreshing never repeats verification or toasts.
   useEffect(() => {
-    if (typeof window !== "undefined") {
-      const params = new URLSearchParams(window.location.search);
-      const urlTab = params.get("tab") as Tab | null;
-      if (urlTab && NAV.some((n) => n.id === urlTab)) {
-        queueMicrotask(() => changeTab(urlTab));
-      }
-      if (params.get("checkout") === "success") {
-        toast.success("Payment completed! Updating your subscription...", { id: "checkout-success" });
-        fetch("/api/subscription?checkout=success")
-          .then((res) => (res.ok ? res.json() : null))
-          .then((data) => {
-            if (data) {
-              queryClient.setQueryData(["subscription"], data);
-            } else {
-              void refetchSub();
-            }
-          })
-          .catch(() => void refetchSub());
-        const newUrl = window.location.pathname + (urlTab ? `?tab=${urlTab}` : "");
-        window.history.replaceState({}, "", newUrl);
-      }
+    if (typeof window === "undefined") return;
+
+    const params = new URLSearchParams(window.location.search);
+    const urlTab = params.get("tab") as Tab | null;
+    if (urlTab && NAV.some((n) => n.id === urlTab)) {
+      queueMicrotask(() => changeTab(urlTab));
     }
-  }, [changeTab, queryClient, refetchSub]);
+
+    const checkoutParam = params.get("checkout");
+    const paymentId = params.get("payment_id");
+    const subscriptionId = params.get("subscription_id");
+    const urlSessionId = params.get("session_id");
+    const mock = params.get("mock") === "true";
+
+    const hasCheckoutReturn =
+      checkoutParam === "return" ||
+      checkoutParam === "success" ||
+      Boolean(paymentId) ||
+      Boolean(subscriptionId) ||
+      Boolean(urlSessionId);
+
+    if (!hasCheckoutReturn) return;
+
+    let storedSessionId: string | null = null;
+    try {
+      storedSessionId = window.sessionStorage.getItem("lf_checkout_session_id");
+      window.sessionStorage.removeItem("lf_checkout_session_id");
+    } catch {}
+
+    pendingCheckoutRef.current = {
+      paymentId,
+      subscriptionId,
+      sessionId: urlSessionId || storedSessionId,
+      mock,
+    };
+
+    const cleanParams = new URLSearchParams(window.location.search);
+    [
+      "checkout",
+      "status",
+      "payment_id",
+      "subscription_id",
+      "session_id",
+      "email",
+      "license_key",
+      "mock",
+    ].forEach((key) => cleanParams.delete(key));
+    const cleanQuery = cleanParams.toString();
+    const cleanUrl = `${window.location.pathname}${cleanQuery ? `?${cleanQuery}` : ""}`;
+    window.history.replaceState({}, "", cleanUrl);
+  }, [changeTab]);
+
+  // Step 2: Verify the payment strictly server-side once session is ready.
+  // Never trust redirect query params (like ?status=succeeded) alone.
+  useEffect(() => {
+    const pending = pendingCheckoutRef.current;
+    if (!pending || verifiedCheckoutRef.current || !session?.user?.id) return;
+    verifiedCheckoutRef.current = true;
+    pendingCheckoutRef.current = null;
+
+    const toastId = "checkout-verification";
+    const showPersistentToast = (
+      variant: "error" | "info",
+      message: string,
+    ) => {
+      const renderContent = (t: { id: string }) => (
+        <div className="flex items-start gap-3">
+          <span className="leading-snug">{message}</span>
+          <button
+            type="button"
+            onClick={() => toast.dismiss(t.id)}
+            className="shrink-0 text-xs font-medium underline underline-offset-2 opacity-75 hover:opacity-100 cursor-pointer"
+          >
+            Dismiss
+          </button>
+        </div>
+      );
+      if (variant === "error") {
+        toast.error(renderContent, { id: toastId, duration: Infinity });
+      } else {
+        toast(renderContent, { id: toastId, duration: Infinity });
+      }
+    };
+
+    toast.loading("Verifying payment status...", { id: toastId });
+
+    const verifyParams = new URLSearchParams();
+    if (pending.paymentId) verifyParams.set("payment_id", pending.paymentId);
+    if (pending.subscriptionId) verifyParams.set("subscription_id", pending.subscriptionId);
+    if (pending.sessionId) verifyParams.set("session_id", pending.sessionId);
+    if (pending.mock) verifyParams.set("mock", "true");
+
+    fetch(`/api/subscription/verify?${verifyParams.toString()}`, {
+      cache: "no-store",
+    })
+      .then(async (res) => {
+        if (!res.ok) {
+          throw new Error(`Verification request failed (${res.status})`);
+        }
+        return (await res.json()) as {
+          outcome: "succeeded" | "failed" | "cancelled" | "pending" | "verification_error";
+          chargeConfirmedAbsent: boolean;
+          isActive: boolean;
+          subscription: unknown;
+          plan?: "monthly" | "yearly" | "lifetime" | null;
+          planLabel?: string | null;
+        };
+      })
+      .then((data) => {
+        queryClient.setQueryData(["subscription"], {
+          subscription: data.subscription,
+          isActive: data.isActive,
+          plan: data.plan ?? null,
+          planLabel: data.planLabel ?? null,
+        });
+
+        if (data.outcome === "succeeded" && data.isActive) {
+          toast.success("Payment verified. Supporter access is active.", {
+            id: toastId,
+          });
+          return;
+        }
+
+        if (data.outcome === "failed") {
+          const message = data.chargeConfirmedAbsent
+            ? "Payment failed. No charge was made. Please check your payment method and try again."
+            : "Payment failed. Please verify your billing status before trying again.";
+          showPersistentToast("error", message);
+          return;
+        }
+
+        if (data.outcome === "cancelled") {
+          if (data.chargeConfirmedAbsent) {
+            toast("Checkout cancelled. No charge was made.", {
+              id: toastId,
+              duration: 5000,
+            });
+          } else {
+            showPersistentToast(
+              "info",
+              "Checkout cancelled. If you completed a payment, check your billing status before retrying.",
+            );
+          }
+          return;
+        }
+
+        if (data.outcome === "pending") {
+          showPersistentToast(
+            "info",
+            "Payment is still processing. Access will update once confirmed. Please don't retry yet.",
+          );
+          return;
+        }
+
+        showPersistentToast(
+          "error",
+          "Couldn't verify your payment status yet. Please check billing or refresh in a moment before trying again.",
+        );
+      })
+      .catch(() => {
+        void refetchSub();
+        showPersistentToast(
+          "error",
+          "Couldn't verify your payment status yet. Please check billing or refresh in a moment before trying again.",
+        );
+      });
+  }, [session?.user?.id, queryClient, refetchSub]);
 
   useEffect(() => {
     if (!session && !isPending) {

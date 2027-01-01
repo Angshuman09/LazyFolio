@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
 
   if (isMock) {
     const origin = getRequestOrigin(req.nextUrl.origin);
-    const returnUrl = `${origin}/dashboard?tab=articles&checkout=success&mock=true`;
+    const returnUrl = `${origin}/dashboard?tab=articles&checkout=return&mock=true`;
 
     await prisma.subscription.upsert({
       where: { userId: session.user.id },
@@ -82,7 +82,7 @@ export async function POST(req: NextRequest) {
 
   try {
     const origin = getRequestOrigin(req.nextUrl.origin);
-    const returnUrl = `${origin}/dashboard?tab=articles&checkout=success`;
+    const returnUrl = `${origin}/dashboard?tab=articles&checkout=return`;
     const client = getDodoClient();
 
     const sessionResponse = await client.checkoutSessions.create({

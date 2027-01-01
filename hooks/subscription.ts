@@ -50,6 +50,11 @@ export function useCreateCheckoutSession() {
       return data as { checkoutUrl: string; sessionId?: string };
     },
     onSuccess: (data) => {
+      if (data.sessionId && typeof window !== "undefined") {
+        try {
+          window.sessionStorage.setItem("lf_checkout_session_id", data.sessionId);
+        } catch {}
+      }
       if (data.checkoutUrl) {
         window.location.href = data.checkoutUrl;
       }

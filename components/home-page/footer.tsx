@@ -27,7 +27,7 @@ const Footer = () => {
           <div className="flex flex-1 gap-12 md:gap-16 lg:gap-24">
             {navColumns.map((col) => (
               <div key={col.heading} className="flex-1">
-                <p className="text-[0.7rem] font-semibold uppercase tracking-widest mb-5 text-(--lf-sub)">
+                <p className="text-[1rem] font-serif-display font-bold tracking-widest mb-5 text-(--lf-ink)">
                   {col.heading}
                 </p>
                 <ul className="flex flex-col gap-3">
