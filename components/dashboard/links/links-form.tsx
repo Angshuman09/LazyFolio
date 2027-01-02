@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
   useForm,
   useFieldArray,
@@ -16,8 +16,9 @@ import { getInitialLinks } from "@/lib/utils/links";
 import { linksSchema } from "@/lib/schemas/links";
 import { Props } from "@/lib/utils/links";
 import { LinkCard } from "@/components/dashboard/links/link-card";
-import { AddLinkDialog } from "@/components/dashboard/links/add-link-dialog";
+import { LinkDialog } from "@/components/dashboard/links/link-dialog";
 import { useSectionSave } from "@/hooks/use-section-save";
+import { useSectionAction } from "@/hooks/use-section-action";
 import { SectionHeading } from "@/components/dashboard/section-heading";
 import { AddItemPanel } from "@/components/dashboard/add-item-panel";
 import { EmptySectionState } from "@/components/dashboard/empty-section-state";
@@ -25,27 +26,23 @@ import { SortableSection, SortableItem } from "@/components/dashboard/sortable-s
 import { hasOrderChanged } from "@/lib/utils/collection-order";
 
 export default function LinksForm({ profile, formRef, onSubmit }: Props) {
-  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
-  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
+  const [linkDialog, setLinkDialog] = useState<
+    | { mode: "add" }
+    | {
+        mode: "edit";
+        index: number;
+        link: { label: string; url: string; isenable: boolean };
+      }
+    | null
+  >(null);
+  const { startAction, takeAction, cancelAction } = useSectionAction("links");
   const initialValues = useMemo(() => getInitialLinks(profile), [profile]);
-
-  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
-    setEditingCards((prev) => {
-      if (editing ? prev.has(key) : !prev.has(key)) return prev;
-      const next = new Set(prev);
-      if (editing) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }, []);
   const {
-    register,
     handleSubmit,
     control,
     reset,
     setValue,
     getValues,
-    formState: { errors },
   } = useForm<LinksSchema>({
     resolver: zodResolver(linksSchema),
     defaultValues: initialValues,
@@ -93,15 +90,20 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("links", {
     isDirty: isLinksDirty,
-    pauseAutoSave: editingCards.size > 0,
     autoSaveTrigger: watchedLinks,
     onSave: async (options) => {
+      const action = takeAction();
+      const submitOptions = action ? { ...options, action } : options;
       await handleSubmit(
         async (data) => {
-          await onSubmit(data, options);
+          await onSubmit(data, submitOptions);
         },
         async () => {
-          throw new Error("Fix the highlighted fields before saving.");
+          const message = "Fix the highlighted fields before saving.";
+          if (action?.toastId) {
+            notify.save.error(message, { id: action.toastId });
+          }
+          throw new Error(message);
         },
       )();
     },
@@ -111,11 +113,25 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
     },
   });
 
+  useEffect(() => {
+    // If edits settle back to the saved state before auto-save starts (e.g.
+    // dragging an item and dropping it back in place), clear the pending
+    // loading toast.
+    if (!isLinksDirty) {
+      cancelAction();
+    }
+  }, [isLinksDirty, cancelAction]);
+
   const { fields, append, remove, insert, move } = useFieldArray({
     control,
     name: "links",
     keyName: "fieldId",
   });
+
+  const handleReorder = (from: number, to: number) => {
+    startAction("reorder", "Saving order");
+    move(from, to);
+  };
 
   useEffect(() => {
     if (!profile?.id) {
@@ -162,25 +178,32 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
 
         <SortableSection
           ids={fields.map((f) => f.fieldId)}
-          onReorder={(from, to) => move(from, to)}
+          onReorder={handleReorder}
         >
           {fields.map((f, index) => (
             <SortableItem key={f.fieldId} id={f.fieldId}>
               <LinkCard
-                field={f}
                 index={index}
                 control={control}
-                register={register}
-                errors={errors}
+                profileId={profile?.id}
                 remove={remove}
                 insert={insert}
                 setValue={setValue}
                 getValues={getValues}
                 reset={reset}
-                profile={profile}
-                allLinks={watchedLinks}
-                itemKey={f.fieldId}
-                onEditingChange={handleCardEditingChange}
+                onEdit={(linkIndex) => {
+                  const link = getValues(`links.${linkIndex}`);
+                  if (!link) return;
+                  setLinkDialog({
+                    mode: "edit",
+                    index: linkIndex,
+                    link: {
+                      label: link.label || "",
+                      url: link.url || "",
+                      isenable: link.isenable ?? true,
+                    },
+                  });
+                }}
               />
             </SortableItem>
           ))}
@@ -190,21 +213,46 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
       <AddItemPanel
         title="Add another link"
         buttonLabel="Add link"
-        onClick={() => setIsAddDialogOpen(true)}
+        onClick={() => setLinkDialog({ mode: "add" })}
       />
     </form>
-    <AddLinkDialog
-      open={isAddDialogOpen}
+    <LinkDialog
+      open={linkDialog !== null}
+      mode={linkDialog?.mode ?? "add"}
+      initialLink={linkDialog?.mode === "edit" ? linkDialog.link : null}
+      excludeIndex={linkDialog?.mode === "edit" ? linkDialog.index : undefined}
       existingLinks={watchedLinks}
-      onClose={() => setIsAddDialogOpen(false)}
-      onAdd={(link) =>
+      onClose={() => setLinkDialog(null)}
+      onSubmit={(link) => {
+        if (linkDialog?.mode === "edit") {
+          const current = getValues(`links.${linkDialog.index}`);
+          const unchanged =
+            (current?.label || "") === link.label &&
+            (current?.url || "") === link.url &&
+            (current?.isenable ?? true) === link.isenable;
+          if (unchanged) return;
+
+          startAction("edit", "Updating link");
+          setValue(`links.${linkDialog.index}.label`, link.label, {
+            shouldDirty: true,
+          });
+          setValue(`links.${linkDialog.index}.url`, link.url, {
+            shouldDirty: true,
+          });
+          setValue(`links.${linkDialog.index}.type`, link.type, {
+            shouldDirty: true,
+          });
+          return;
+        }
+
+        startAction("add", "Adding link");
         append({
           label: link.label,
           url: link.url,
           type: link.type,
           isenable: link.isenable,
-        })
-      }
+        });
+      }}
     />
     </>
   );

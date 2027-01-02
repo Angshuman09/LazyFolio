@@ -8,6 +8,7 @@ import { useCreateSkills } from "@/hooks/skills";
 import { useCreateBlogs } from "@/hooks/blogs";
 import { useUpdateUserProfile } from "@/hooks/profile";
 import { detectType, normalizeLinkUrl } from "@/lib/utils/links";
+import { parseSkill } from "@/lib/utils/skills";
 import { clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import {
   isBlankExperience,
@@ -27,7 +28,10 @@ import type { ExperienceSchema } from "@/lib/schemas/experience";
 import type { ProjectsSchema } from "@/lib/schemas/projects";
 import type { SkillsSchema } from "@/lib/schemas/skills";
 import type { BlogsSchema } from "@/lib/schemas/blogs";
-import type { SectionSubmitOptions } from "@/lib/types/dashboard";
+import type {
+  SectionAutoSaveAction,
+  SectionSubmitOptions,
+} from "@/lib/types/dashboard";
 
 type SubmitsProfile = {
   id?: string;
@@ -41,6 +45,7 @@ type SubmitsProfile = {
   banner?: string | null;
   bookAcall?: string | null;
   themeId?: string | null;
+  skills?: string[] | null;
 } | null;
 
 type SubmitsSession = {
@@ -49,6 +54,37 @@ type SubmitsSession = {
 
 function getErrorMessage(error: unknown, fallbackMessage: string) {
   return error instanceof Error ? error.message : fallbackMessage;
+}
+
+function getActionSuccessMessage(
+  action: SectionAutoSaveAction | undefined,
+  addedCount: number,
+  messages: {
+    addOne: string;
+    addMany: (count: number) => string;
+    edit: string;
+    reorder: string;
+  },
+) {
+  const kinds = new Set(action?.kinds ?? []);
+  const didAdd = kinds.has("add") || addedCount > 0;
+
+  if (didAdd) {
+    return addedCount > 1 ? messages.addMany(addedCount) : messages.addOne;
+  }
+  if (kinds.has("edit")) return messages.edit;
+  if (kinds.has("reorder")) return messages.reorder;
+
+  return null;
+}
+
+function notifyActionError(
+  action: SectionAutoSaveAction | undefined,
+  message: string,
+) {
+  if (action?.toastId) {
+    notify.save.error(message, { id: action.toastId });
+  }
 }
 
 /**
@@ -156,9 +192,12 @@ export function useDashboardSubmits({
     options: SectionSubmitOptions = {},
   ) => {
     const silent = Boolean(options.silent);
+    const action = options.action;
     if (!profile?.id) {
-      if (!silent) notify.save.error("Profile still loading. Try again.");
-      throw new Error("Profile still loading. Try again.");
+      const message = "Profile still loading. Try again.";
+      if (!silent) notify.save.error(message);
+      else notifyActionError(action, message);
+      throw new Error(message);
     }
 
     setIsSaving(true);
@@ -180,6 +219,7 @@ export function useDashboardSubmits({
       const validation = validateLink(link);
       if (!validation.ok) {
         if (!silent) notify.save.error(validation.error, { id: toastId });
+        else notifyActionError(action, validation.error);
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -191,13 +231,26 @@ export function useDashboardSubmits({
         links: formattedLinks,
       });
       clearDashboardDraft("links", profile.id);
-      if (!silent) notify.save.success("Links saved.", { id: toastId });
-    } catch (error) {
       if (!silent) {
-        notify.save.error(
-          getErrorMessage(error, "Couldn't save links. Try again."),
-          { id: toastId },
-        );
+        notify.save.success("Links saved.", { id: toastId });
+      } else {
+        const addedCount = formattedLinks.filter((link) => !link.id).length;
+        const message = getActionSuccessMessage(action, addedCount, {
+          addOne: "Link added.",
+          addMany: (count) => `${count} links added.`,
+          edit: "Link updated.",
+          reorder: "Order updated.",
+        });
+        if (message) {
+          notify.save.success(message, { id: action?.toastId });
+        }
+      }
+    } catch (error) {
+      const message = getErrorMessage(error, "Couldn't save links. Try again.");
+      if (!silent) {
+        notify.save.error(message, { id: toastId });
+      } else {
+        notifyActionError(action, message);
       }
       throw error;
     } finally {
@@ -210,12 +263,15 @@ export function useDashboardSubmits({
     options: SectionSubmitOptions = {},
   ) => {
     const silent = Boolean(options.silent);
+    const action = options.action;
     setIsSaving(true);
 
     if (!profile?.id) {
-      if (!silent) notify.save.error("Profile still loading. Try again.");
+      const message = "Profile still loading. Try again.";
+      if (!silent) notify.save.error(message);
+      else notifyActionError(action, message);
       setIsSaving(false);
-      throw new Error("Profile still loading. Try again.");
+      throw new Error(message);
     }
 
     const toastId = silent ? undefined : notify.save.loading("Saving experience");
@@ -236,6 +292,7 @@ export function useDashboardSubmits({
       const validation = validateExperience(experience);
       if (!validation.ok) {
         if (!silent) notify.save.error(validation.error, { id: toastId });
+        else notifyActionError(action, validation.error);
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -247,10 +304,31 @@ export function useDashboardSubmits({
         experiences: formattedExperience,
       });
       clearDashboardDraft("experience", profile.id);
-      if (!silent) notify.save.success("Experience saved.", { id: toastId });
-    } catch (error) {
       if (!silent) {
-        notify.save.error(getErrorMessage(error, "Couldn't save experience. Try again."), { id: toastId });
+        notify.save.success("Experience saved.", { id: toastId });
+      } else {
+        const addedCount = formattedExperience.filter(
+          (experience) => !experience.id,
+        ).length;
+        const message = getActionSuccessMessage(action, addedCount, {
+          addOne: "Experience added.",
+          addMany: (count) => `${count} experiences added.`,
+          edit: "Experience updated.",
+          reorder: "Order updated.",
+        });
+        if (message) {
+          notify.save.success(message, { id: action?.toastId });
+        }
+      }
+    } catch (error) {
+      const message = getErrorMessage(
+        error,
+        "Couldn't save experience. Try again.",
+      );
+      if (!silent) {
+        notify.save.error(message, { id: toastId });
+      } else {
+        notifyActionError(action, message);
       }
       throw error;
     } finally {
@@ -305,7 +383,20 @@ export function useDashboardSubmits({
         projects: formattedProjects,
       });
       clearDashboardDraft("projects", profile.id);
-      if (!silent) notify.save.success("Projects saved.", { id: toastId });
+      if (!silent) {
+        notify.save.success("Projects saved.", { id: toastId });
+      } else {
+        const addedCount = formattedProjects.filter(
+          (project) => !project.id,
+        ).length;
+        if (addedCount > 0) {
+          notify.save.success(
+            addedCount > 1
+              ? `${addedCount} projects added.`
+              : "Project added.",
+          );
+        }
+      }
     } catch (error) {
       if (!silent) {
         notify.save.error(getErrorMessage(error, "Couldn't save projects. Try again."), { id: toastId });
@@ -336,13 +427,30 @@ export function useDashboardSubmits({
       }))
       .filter((skill) => skill.value);
 
+    const existingSkillValues = new Set(
+      (profile.skills || [])
+        .map((skill) => parseSkill(skill).value.trim().toLowerCase())
+        .filter(Boolean),
+    );
+    const addedSkillCount = formattedSkills.filter(
+      (skill) => !existingSkillValues.has(skill.value.toLowerCase()),
+    ).length;
+
     const toastId = silent ? undefined : notify.save.loading("Saving skills");
     try {
       await createSkills.mutateAsync({
         userId: profile.id,
         skills: formattedSkills,
       });
-      if (!silent) notify.save.success("Skills saved.", { id: toastId });
+      if (!silent) {
+        notify.save.success("Skills saved.", { id: toastId });
+      } else if (addedSkillCount > 0) {
+        notify.save.success(
+          addedSkillCount > 1
+            ? `${addedSkillCount} skills added.`
+            : "Skill added.",
+        );
+      }
     } catch (error) {
       if (!silent) {
         notify.save.error(
@@ -412,6 +520,19 @@ export function useDashboardSubmits({
       clearDashboardDraft(isArticleSection ? "articles" : "blogs", profile.id);
       if (!silent) {
         notify.save.success(isArticleSection ? "Articles saved." : "Blogs saved.", { id: toastId });
+      } else {
+        const addedCount = formattedBlogs.filter((blog) => !blog.id).length;
+        if (addedCount > 0) {
+          notify.save.success(
+            isArticleSection
+              ? addedCount > 1
+                ? `${addedCount} articles added.`
+                : "Article added."
+              : addedCount > 1
+                ? `${addedCount} blogs added.`
+                : "Blog added.",
+          );
+        }
       }
     } catch (error) {
       if (!silent) {

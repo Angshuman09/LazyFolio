@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState, RefObject } from "react";
+import { useEffect, useMemo, useState, RefObject } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
@@ -8,12 +8,14 @@ import { notify } from "@/lib/toast";
 import { experienceSchema, ExperienceSchema } from "@/lib/schemas/experience";
 import { writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { ExperienceCard } from "./experience-card";
+import { ExperienceDialog } from "./experience-dialog";
 import {
   experiencesFromProfile,
   getInitialExperiences,
   ExperienceProfile,
 } from "@/lib/utils/experience";
 import { useSectionSave } from "@/hooks/use-section-save";
+import { useSectionAction } from "@/hooks/use-section-action";
 import { SectionHeading } from "@/components/dashboard/section-heading";
 import { AddItemPanel } from "@/components/dashboard/add-item-panel";
 import { EmptySectionState } from "@/components/dashboard/empty-section-state";
@@ -27,31 +29,37 @@ type Props = {
   onSubmit?: (data: ExperienceSchema, options?: SectionSubmitOptions) => void | Promise<void>;
 };
 
+type ExperienceDialogState =
+  | { mode: "add" }
+  | {
+      mode: "edit";
+      index: number;
+      experience: {
+        role: string;
+        companyName: string;
+        description: string;
+        startdate: string;
+        enddate: string;
+        isenable: boolean;
+      };
+    }
+  | null;
+
 export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
-  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
+  const [experienceDialog, setExperienceDialog] =
+    useState<ExperienceDialogState>(null);
+  const { startAction, takeAction, cancelAction } = useSectionAction("experience");
   const initialValues = useMemo(() => getInitialExperiences(profile), [profile]);
 
-  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
-    setEditingCards((prev) => {
-      if (editing ? prev.has(key) : !prev.has(key)) return prev;
-      const next = new Set(prev);
-      if (editing) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }, []);
-
   const {
-    register,
     handleSubmit,
     control,
     reset,
     getValues,
     setValue,
-    formState: { errors },
   } = useForm<ExperienceSchema>({
     resolver: zodResolver(experienceSchema),
-    defaultValues: initialValues, 
+    defaultValues: initialValues,
     mode: "onSubmit",
   });
 
@@ -87,7 +95,13 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
       const isenable = item.isenable ?? true;
 
       if (!item.id) {
-        if (role !== "" || companyName !== "" || description !== "" || startdate !== "" || enddate !== "") {
+        if (
+          role !== "" ||
+          companyName !== "" ||
+          description !== "" ||
+          startdate !== "" ||
+          enddate !== ""
+        ) {
           return true;
         }
       } else {
@@ -111,15 +125,27 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("experience", {
     isDirty: isExperienceDirty,
-    pauseAutoSave: editingCards.size > 0,
     autoSaveTrigger: watchedExperiences,
     onSave: async (options) => {
+      const action = takeAction();
+      const submitOptions = action ? { ...options, action } : options;
       await handleSubmit(
         async (data) => {
-          if (onSubmit) await onSubmit(data, options);
+          if (!onSubmit) {
+            const message = "Unable to save experience.";
+            if (action?.toastId) {
+              notify.save.error(message, { id: action.toastId });
+            }
+            throw new Error(message);
+          }
+          await onSubmit(data, submitOptions);
         },
         async () => {
-          throw new Error("Fix the highlighted fields before saving.");
+          const message = "Fix the highlighted fields before saving.";
+          if (action?.toastId) {
+            notify.save.error(message, { id: action.toastId });
+          }
+          throw new Error(message);
         },
       )();
     },
@@ -129,11 +155,43 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
     },
   });
 
+  useEffect(() => {
+    // If edits settle back to the saved state before auto-save starts (e.g.
+    // dragging an item and dropping it back in place), clear the pending
+    // loading toast.
+    if (!isExperienceDirty) {
+      cancelAction();
+    }
+  }, [isExperienceDirty, cancelAction]);
+
   const { fields, append, remove, insert, move } = useFieldArray({
     control,
     name: "experiences",
     keyName: "experiencefield",
   });
+
+  const handleReorder = (from: number, to: number) => {
+    startAction("reorder", "Saving order");
+    move(from, to);
+  };
+
+  const handleEditExperience = (index: number) => {
+    const experience = getValues(`experiences.${index}`);
+    if (!experience) return;
+
+    setExperienceDialog({
+      mode: "edit",
+      index,
+      experience: {
+        role: experience.role || "",
+        companyName: experience.companyName || "",
+        description: experience.description || "",
+        startdate: experience.startdate || "",
+        enddate: experience.enddate || "",
+        isenable: experience.isenable ?? true,
+      },
+    });
+  };
 
   useEffect(() => {
     if (!profile?.id) return;
@@ -152,6 +210,7 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
   }, [isExperienceDirty, profile?.id, watchedExperiences]);
 
   return (
+    <>
     <form
       id="dashboard-form"
       ref={formRef}
@@ -177,24 +236,20 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
 
         <SortableSection
           ids={fields.map((f) => f.experiencefield)}
-          onReorder={(from, to) => move(from, to)}
+          onReorder={handleReorder}
         >
           {fields.map((f, index) => (
             <SortableItem key={f.experiencefield} id={f.experiencefield}>
               <ExperienceCard
-                field={f}
                 index={index}
                 control={control}
-                register={register}
-                errors={errors}
+                profileId={profile?.id}
                 remove={remove}
+                insert={insert}
                 getValues={getValues}
                 setValue={setValue}
                 reset={reset}
-                profile={profile}
-                insert={insert}
-                itemKey={f.experiencefield}
-                onEditingChange={handleCardEditingChange}
+                onEdit={handleEditExperience}
               />
             </SortableItem>
           ))}
@@ -204,16 +259,65 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
       <AddItemPanel
         title="Add a role"
         buttonLabel="Add experience"
-        onClick={() => append({
-              id: "",        
-              companyName: "",
-              role: "",
-              startdate: "",
-              enddate: "",
-              description: "",
-              isenable: true,
-            })}
+        onClick={() => setExperienceDialog({ mode: "add" })}
       />
     </form>
+    <ExperienceDialog
+      open={experienceDialog !== null}
+      mode={experienceDialog?.mode ?? "add"}
+      initialExperience={
+        experienceDialog?.mode === "edit" ? experienceDialog.experience : null
+      }
+      onClose={() => setExperienceDialog(null)}
+      onSubmit={(experience) => {
+        if (experienceDialog?.mode === "edit") {
+          const { index } = experienceDialog;
+          const current = getValues(`experiences.${index}`);
+          const unchanged =
+            (current?.role || "") === experience.role &&
+            (current?.companyName || "") === experience.companyName &&
+            (current?.description || "") === experience.description &&
+            (current?.startdate || "") === experience.startdate &&
+            (current?.enddate || "") === experience.enddate &&
+            (current?.isenable ?? true) === experience.isenable;
+          if (unchanged) return;
+
+          startAction("edit", "Updating experience");
+          setValue(`experiences.${index}.role`, experience.role, {
+            shouldDirty: true,
+          });
+          setValue(`experiences.${index}.companyName`, experience.companyName, {
+            shouldDirty: true,
+          });
+          setValue(
+            `experiences.${index}.description`,
+            experience.description,
+            { shouldDirty: true },
+          );
+          setValue(`experiences.${index}.startdate`, experience.startdate, {
+            shouldDirty: true,
+          });
+          setValue(`experiences.${index}.enddate`, experience.enddate, {
+            shouldDirty: true,
+          });
+          setValue(`experiences.${index}.isenable`, experience.isenable, {
+            shouldDirty: true,
+          });
+          return;
+        }
+
+        startAction("add", "Adding experience");
+        append({
+          id: "",
+          role: experience.role,
+          companyName: experience.companyName,
+          description: experience.description,
+          startdate: experience.startdate,
+          enddate: experience.enddate,
+          isenable: experience.isenable,
+        });
+      }}
+    />
+    </>
   );
 }
