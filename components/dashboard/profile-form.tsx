@@ -1,7 +1,7 @@
 "use client";
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { notify } from "@/lib/toast";
 import { profileSchema, ProfileSchema } from "@/lib/schemas/profile";
@@ -25,6 +25,10 @@ import {
 import { getPortfolioDomainSuffix } from "@/lib/utils/public-url";
 import { ensureHttpsCloudinaryUrl } from "@/lib/utils/cloudinary-url";
 import { isReservedUsername } from "@/lib/utils/username";
+
+function normalizeProfileField(value: unknown) {
+  return typeof value === "string" ? value.trim() : "";
+}
 
 function FieldError({ message }: { message?: string }) {
   if (!message) return null;
@@ -92,6 +96,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
     register,
     handleSubmit,
     reset,
+    resetField,
     getValues,
     setValue,
     control,
@@ -102,30 +107,98 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
   });
 
   const watchedValues = useWatch({ control });
+  const watchedProfile = watchedValues as Partial<ProfileSchema> | undefined;
+
+  const dirtyFieldsRef = useRef(dirtyFields);
+
+  useEffect(() => {
+    dirtyFieldsRef.current = dirtyFields;
+  }, [dirtyFields]);
 
   const isProfileDirty = useMemo(() => {
     const dirtyKeys = Object.keys(dirtyFields) as (keyof ProfileSchema)[];
     const nonUsernameDirty = dirtyKeys.some(
-      (key) => key !== "username" && key !== "avatar" && key !== "banner"
+      (key) => key !== "username" && key !== "avatar" && key !== "banner",
     );
     if (!nonUsernameDirty) return false;
 
-    const nameDirty = ((watchedValues as any)?.name ?? "") !== (defaultValues.name ?? "");
-    const taglineDirty = ((watchedValues as any)?.tagline ?? "") !== (defaultValues.tagline ?? "");
-    const quoteDirty = ((watchedValues as any)?.quote ?? "") !== (defaultValues.quote ?? "");
-    const emailDirty = ((watchedValues as any)?.email ?? "") !== (defaultValues.email ?? "");
-    const bioDirty = ((watchedValues as any)?.bio ?? "") !== (defaultValues.bio ?? "");
-    const bookCallDirty = ((watchedValues as any)?.bookAcall ?? "") !== (defaultValues.bookAcall ?? "");
+    return (
+      normalizeProfileField(watchedProfile?.name) !==
+        normalizeProfileField(defaultValues.name) ||
+      normalizeProfileField(watchedProfile?.tagline) !==
+        normalizeProfileField(defaultValues.tagline) ||
+      normalizeProfileField(watchedProfile?.quote) !==
+        normalizeProfileField(defaultValues.quote) ||
+      normalizeProfileField(watchedProfile?.email) !==
+        normalizeProfileField(defaultValues.email) ||
+      normalizeProfileField(watchedProfile?.bio) !==
+        normalizeProfileField(defaultValues.bio) ||
+      normalizeProfileField(watchedProfile?.bookAcall) !==
+        normalizeProfileField(defaultValues.bookAcall)
+    );
+  }, [dirtyFields, watchedProfile, defaultValues]);
 
-    return nameDirty || taglineDirty || quoteDirty || emailDirty || bioDirty || bookCallDirty;
-  }, [dirtyFields, watchedValues, defaultValues]);
+  const autoSaveCandidate = useMemo<ProfileSchema>(
+    () => ({
+      userId: session?.user?.id || "",
+      name: typeof watchedProfile?.name === "string" ? watchedProfile.name : "",
+      // Usernames are saved through the dedicated username action; keeping the
+      // saved username here prevents profile auto-save from committing a draft.
+      username: profile?.username || "",
+      tagline:
+        typeof watchedProfile?.tagline === "string" ? watchedProfile.tagline : "",
+      quote: typeof watchedProfile?.quote === "string" ? watchedProfile.quote : "",
+      email: typeof watchedProfile?.email === "string" ? watchedProfile.email : "",
+      bio: typeof watchedProfile?.bio === "string" ? watchedProfile.bio : "",
+      bookAcall:
+        typeof watchedProfile?.bookAcall === "string" ? watchedProfile.bookAcall : "",
+    }),
+    [watchedProfile, profile?.username, session?.user?.id],
+  );
+
+  const canAutoSaveProfile = useMemo(
+    () => profileSchema.safeParse(autoSaveCandidate).success,
+    [autoSaveCandidate],
+  );
+
+  const autoSaveTrigger = useMemo(
+    () =>
+      JSON.stringify([
+        watchedProfile?.name ?? "",
+        watchedProfile?.tagline ?? "",
+        watchedProfile?.quote ?? "",
+        watchedProfile?.email ?? "",
+        watchedProfile?.bio ?? "",
+        watchedProfile?.bookAcall ?? "",
+      ]),
+    [watchedProfile],
+  );
 
   const { error: sectionError } = useSectionSave("profile", {
     isDirty: isProfileDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        await onSubmit(data);
-      })();
+    canAutoSave: canAutoSaveProfile,
+    autoSaveTrigger,
+    onSave: async (options) => {
+      if (options?.silent) {
+        const parsed = profileSchema.safeParse(autoSaveCandidate);
+        if (!parsed.success) {
+          throw new Error("Fix the highlighted fields before saving.");
+        }
+        await onSubmit(parsed.data, options);
+        return;
+      }
+
+      await handleSubmit(
+        async (data) => {
+          await onSubmit(
+            profile?.username ? { ...data, username: profile.username } : data,
+            options,
+          );
+        },
+        () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       reset(defaultValues);
@@ -133,8 +206,21 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
   });
 
   useEffect(() => {
-    reset(defaultValues);
-  }, [defaultValues, reset]);
+    const dirty = dirtyFieldsRef.current;
+    reset(defaultValues, { keepDirtyValues: true });
+
+    const currentUsername = getValues("username") ?? "";
+    const savedUsername = defaultValues.username ?? "";
+    if (
+      dirty.username &&
+      currentUsername.trim().toLowerCase() ===
+        savedUsername.trim().toLowerCase()
+    ) {
+      // The username save completed; sync the normalized value and clear the
+      // username draft's dirty flag so its Save button disables again.
+      resetField("username", { defaultValue: savedUsername });
+    }
+  }, [defaultValues, getValues, reset, resetField]);
 
   useEffect(() => {
     return () => {
@@ -262,7 +348,11 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
     <form
       id="dashboard-form"
       ref={formRef}
-      onSubmit={handleSubmit(onSubmit, () => {
+      onSubmit={handleSubmit(async (data) => {
+        await onSubmit(
+          profile?.username ? { ...data, username: profile.username } : data,
+        );
+      }, () => {
         notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
@@ -545,7 +635,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
                     <button
                       type="button"
                       onClick={() => setValue("email", "", { shouldDirty: true, shouldValidate: true })}
-                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors"
+                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors cursor-pointer"
                     >
                       Clear
                     </button>
@@ -569,7 +659,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
                     <button
                       type="button"
                       onClick={() => setValue("tagline", "", { shouldDirty: true, shouldValidate: true })}
-                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors"
+                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors cursor-pointer"
                     >
                       Clear
                     </button>
@@ -599,7 +689,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
                     <button
                       type="button"
                       onClick={() => setValue("quote", "", { shouldDirty: true, shouldValidate: true })}
-                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors"
+                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors cursor-pointer"
                     >
                       Clear
                     </button>
@@ -622,7 +712,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
                     <button
                       type="button"
                       onClick={() => setValue("bookAcall", "", { shouldDirty: true, shouldValidate: true })}
-                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors"
+                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors cursor-pointer"
                     >
                       Clear
                     </button>
@@ -653,7 +743,7 @@ export default function ProfileForm({ profile, formRef, onSubmit, session }: Pro
                     <button
                       type="button"
                       onClick={() => setValue("bio", "", { shouldDirty: true, shouldValidate: true })}
-                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors shrink-0 mt-0.5"
+                      className="text-[0.68rem] text-(--lf-muted) hover:text-(--lf-ink) px-2 py-1 rounded-md hover:bg-(--lf-border) transition-colors cursor-pointer shrink-0 mt-0.5"
                     >
                       Clear
                     </button>

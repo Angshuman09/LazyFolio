@@ -189,7 +189,7 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
                 <button
                   type="button"
                   onClick={() => setMode("signup")}
-                  className="text-(--lf-ink) underline"
+                  className="text-(--lf-ink) underline cursor-pointer"
                 >
                   Register
                 </button>
@@ -200,7 +200,7 @@ export function DevLogin({ disable, setDisable }: DevLoginProps) {
                 <button
                   type="button"
                   onClick={() => setMode("signin")}
-                  className="text-(--lf-ink) underline"
+                  className="text-(--lf-ink) underline cursor-pointer"
                 >
                   Sign In
                 </button>

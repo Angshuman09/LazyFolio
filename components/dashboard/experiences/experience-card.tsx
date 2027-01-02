@@ -34,7 +34,9 @@ export function ExperienceCard({
   reset,
   remove,
   profile,
-  insert
+  insert,
+  itemKey,
+  onEditingChange,
 }: {
   field: FieldArrayWithId<ExperienceSchema, "experiences", "experiencefield">;
   index: number;
@@ -47,10 +49,21 @@ export function ExperienceCard({
   setValue: UseFormSetValue<ExperienceSchema>;
   getValues: UseFormGetValues<ExperienceSchema>;
   reset: UseFormReset<ExperienceSchema>;
+  itemKey?: string;
+  onEditingChange?: (key: string, editing: boolean) => void;
 }) {
   const [isEditing, setIsEditing] = useState(
     () => !(field?.role || field?.companyName),
   );
+
+  useEffect(() => {
+    if (itemKey) onEditingChange?.(itemKey, isEditing);
+  }, [isEditing, itemKey, onEditingChange]);
+
+  useEffect(() => {
+    if (!itemKey) return;
+    return () => onEditingChange?.(itemKey, false);
+  }, [itemKey, onEditingChange]);
 
   const deleteExp = useDeleteExperience();
 

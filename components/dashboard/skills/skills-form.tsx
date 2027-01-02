@@ -13,6 +13,7 @@ import { skillsSchema, SkillsSchema } from "@/lib/schemas/skills";
 import { readDashboardDraft, writeDashboardDraft, clearDashboardDraft } from "@/lib/cache/dashboard-drafts";
 import { parseSkill } from "@/lib/utils/skills";
 import { useSectionSave } from "@/hooks/use-section-save";
+import type { SectionSubmitOptions } from "@/lib/types/dashboard";
 import { SectionHeading } from "@/components/dashboard/section-heading";
 import { SkillTagInput } from "./skill-tag-input";
 
@@ -23,7 +24,7 @@ type Props = {
     skillsIsenable?: boolean | null;
   };
   formRef: RefObject<HTMLFormElement | null>;
-  onSubmit?: (data: SkillsSchema) => void;
+  onSubmit?: (data: SkillsSchema, options?: SectionSubmitOptions) => void | Promise<void>;
 };
 
 function skillsFromProfile(skills: string[] = []): SkillsSchema {
@@ -68,7 +69,7 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
     const savedNonEmpty = saved.filter((s) => (s?.value || "").trim() !== "");
 
     if (currentNonEmpty.length !== savedNonEmpty.length) {
-      return currentNonEmpty.length > savedNonEmpty.length;
+      return true;
     }
 
     for (let i = 0; i < currentNonEmpty.length; i++) {
@@ -87,10 +88,16 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("skills", {
     isDirty: isSkillsDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        if (onSubmit) await onSubmit(data);
-      })();
+    autoSaveTrigger: watchedSkills,
+    onSave: async (options) => {
+      await handleSubmit(
+        async (data) => {
+          if (onSubmit) await onSubmit(data, options);
+        },
+        async () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       if (profile?.id) clearDashboardDraft("skills", profile.id);
@@ -148,7 +155,9 @@ export default function SkillsForm({ profile, formRef, onSubmit }: Props) {
     <form
       id="dashboard-form"
       ref={formRef}
-      onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
+      onSubmit={handleSubmit(async (data) => {
+        if (onSubmit) await onSubmit(data);
+      }, () => {
         notify.save.error("Fix the highlighted fields before saving.");
       })}
     >

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, RefObject } from "react";
+import { useCallback, useEffect, useMemo, useState, RefObject } from "react";
 import { useForm, useFieldArray, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { AlertCircle } from "lucide-react";
@@ -19,16 +19,27 @@ import { AddItemPanel } from "@/components/dashboard/add-item-panel";
 import { EmptySectionState } from "@/components/dashboard/empty-section-state";
 import { SortableSection, SortableItem } from "@/components/dashboard/sortable-section";
 import { hasOrderChanged } from "@/lib/utils/collection-order";
+import type { SectionSubmitOptions } from "@/lib/types/dashboard";
 
 type Props = {
   profile?: ExperienceProfile;
   formRef: RefObject<HTMLFormElement | null>;
-  onSubmit?: (data: ExperienceSchema) => void;
+  onSubmit?: (data: ExperienceSchema, options?: SectionSubmitOptions) => void | Promise<void>;
 };
 
 export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
-  
+  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
   const initialValues = useMemo(() => getInitialExperiences(profile), [profile]);
+
+  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
+    setEditingCards((prev) => {
+      if (editing ? prev.has(key) : !prev.has(key)) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
 
   const {
     register,
@@ -100,10 +111,17 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("experience", {
     isDirty: isExperienceDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        if (onSubmit) await onSubmit(data);
-      })();
+    pauseAutoSave: editingCards.size > 0,
+    autoSaveTrigger: watchedExperiences,
+    onSave: async (options) => {
+      await handleSubmit(
+        async (data) => {
+          if (onSubmit) await onSubmit(data, options);
+        },
+        async () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       if (profile?.id) clearDashboardDraft("experience", profile.id);
@@ -137,7 +155,9 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
     <form
       id="dashboard-form"
       ref={formRef}
-      onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
+      onSubmit={handleSubmit(async (data) => {
+        if (onSubmit) await onSubmit(data);
+      }, () => {
         notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
@@ -173,6 +193,8 @@ export default function ExperienceForm({ profile, formRef, onSubmit }: Props) {
                 reset={reset}
                 profile={profile}
                 insert={insert}
+                itemKey={f.experiencefield}
+                onEditingChange={handleCardEditingChange}
               />
             </SortableItem>
           ))}

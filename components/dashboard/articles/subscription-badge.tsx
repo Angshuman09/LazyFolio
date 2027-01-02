@@ -28,7 +28,7 @@ export function SubscriptionBadge({ subscription, planLabel }: Props) {
         <div>
           <div className="text-[0.82rem] font-semibold text-(--lf-ink) flex items-center gap-2">
             <span>Writer Subscription Active</span>
-            <span className="text-[0.65rem] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium uppercase">
+            <span className="text-[0.65rem] font-mono px-1.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-700 dark:text-emerald-300 font-medium">
               {planLabel || "Paid"}
             </span>
           </div>

@@ -1,5 +1,6 @@
 import { RefObject } from "react";
 import { ProfileSchema } from "../schemas/profile";
+import type { SectionSubmitOptions } from "./dashboard";
 
 type SessionData = {
     user?: {
@@ -11,5 +12,5 @@ export type Props = {
     profile?: ProfileSchema;
     session?: SessionData;
     formRef: RefObject<HTMLFormElement | null>;
-    onSubmit: (data: ProfileSchema) => void;
+    onSubmit: (data: ProfileSchema, options?: SectionSubmitOptions) => void | Promise<void>;
 };

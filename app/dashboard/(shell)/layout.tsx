@@ -40,7 +40,6 @@ import {
 } from "@/hooks/use-unsaved-warning";
 import { getPortfolioUrl } from "@/lib/utils/public-url";
 import { useDashboardSubmits } from "@/hooks/use-dashboard-submits";
-import GlobalSaveButton from "@/components/dashboard/global-save-button";
 import { CopyButton } from "@/components/motion/copy-button";
 import { SharedLayoutBg } from "@/components/motion/shared-layout-bg";
 import {
@@ -554,8 +553,6 @@ export default function DashboardShellLayout({
               <ExternalLink size={12} />
               <span className="hidden xl:inline">Live site</span>
             </button>
-
-            <GlobalSaveButton disabled={!profile?.username && tab !== "profile"} />
 
             {!isPending && (
               <TooltipProvider delayDuration={200}>

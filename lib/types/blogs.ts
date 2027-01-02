@@ -1,6 +1,7 @@
 import { RefObject } from "react";
 import { BlogsSchema } from "../schemas/blogs";
 import type { Control, UseFormRegister, UseFormSetValue } from "react-hook-form";
+import type { SectionSubmitOptions } from "./dashboard";
 
 export type ProfileBlog = {
     id?: string | null;
@@ -18,7 +19,7 @@ export type ProfileBlog = {
 export type Props = {
     profile?: BlogsProfile;
     formRef: RefObject<HTMLFormElement | null>;
-    onSubmit?: (data: BlogsSchema) => void | Promise<void>;
+    onSubmit?: (data: BlogsSchema, options?: SectionSubmitOptions) => void | Promise<void>;
     mode?: "EXTERNAL" | "INTERNAL";
     maxItems?: number;
     limitMessage?: string;

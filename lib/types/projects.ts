@@ -1,5 +1,6 @@
 import { RefObject } from "react";
 import { ProjectsSchema } from "../schemas/projects";
+import type { SectionSubmitOptions } from "./dashboard";
 
 export type ProfileProject = {
     id?: string | null;
@@ -18,5 +19,5 @@ export  type Props = {
       projects?: ProfileProject[];
     };
     formRef: RefObject<HTMLFormElement | null>;
-    onSubmit?: (data: ProjectsSchema) => void;
+    onSubmit?: (data: ProjectsSchema, options?: SectionSubmitOptions) => void | Promise<void>;
   };

@@ -3,7 +3,7 @@
 import { useEffect, useCallback, useState } from "react";
 import { useSaveStore, selectIsAnyDirty, SECTION_LABELS } from "@/lib/utils/save-store";
 import type { DashboardSection } from "@/lib/utils/save-store";
-import { discardSection } from "@/lib/utils/save-registry";
+import { discardSection, getSaveFn } from "@/lib/utils/save-registry";
 
 /**
  * Hook that manages unsaved changes warnings.
@@ -48,13 +48,37 @@ export function useTabSwitchGuard(
 
   /** Call this instead of directly switching tabs */
   const requestTabSwitch = useCallback(
-    (targetTab: string) => {
+    async (targetTab: string) => {
       if (targetTab === currentTab) return;
 
-      if (isDirty) {
-        setPendingTab(targetTab);
-      } else {
+      if (!isDirty || currentTab === "insights") {
         onSwitch(targetTab);
+        return;
+      }
+
+      const section = currentTab as DashboardSection;
+      const state = useSaveStore.getState();
+
+      // A save is already in flight; it will finish even after the form
+      // unmounts, so switching is safe.
+      if (state.savingItems.has(section)) {
+        onSwitch(targetTab);
+        return;
+      }
+
+      const saveFn = getSaveFn(section);
+      if (!saveFn) {
+        setPendingTab(targetTab);
+        return;
+      }
+
+      try {
+        // Flush pending auto-save edits immediately instead of discarding them.
+        await saveFn({ silent: true });
+        onSwitch(targetTab);
+      } catch {
+        // Keep the safety prompt when the pending edits cannot be saved.
+        setPendingTab(targetTab);
       }
     },
     [currentTab, isDirty, onSwitch],

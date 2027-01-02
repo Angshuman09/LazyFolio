@@ -73,7 +73,7 @@ export function PortfolioNavbar(props: PortfolioNavbarProps) {
                 e.stopPropagation();
                 onSectionChange(item.id);
               }}
-              className={`${classes} bg-transparent border-0 p-0`}
+              className={`${classes} bg-transparent border-0 p-0 cursor-pointer`}
             >
               {item.label}
             </button>

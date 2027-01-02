@@ -27,6 +27,7 @@ import type { ExperienceSchema } from "@/lib/schemas/experience";
 import type { ProjectsSchema } from "@/lib/schemas/projects";
 import type { SkillsSchema } from "@/lib/schemas/skills";
 import type { BlogsSchema } from "@/lib/schemas/blogs";
+import type { SectionSubmitOptions } from "@/lib/types/dashboard";
 
 type SubmitsProfile = {
   id?: string;
@@ -110,14 +111,18 @@ export function useDashboardSubmits({
     }
   };
 
-  const onProfileSubmit = async (data: ProfileSchema) => {
+  const onProfileSubmit = async (
+    data: ProfileSchema,
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     if (!session?.user?.id) {
-      notify.auth.error("Sign in to update your profile.");
-      return;
+      if (!silent) notify.auth.error("Sign in to update your profile.");
+      throw new Error("Sign in to update your profile.");
     }
 
     setIsSaving(true);
-    const toastId = notify.save.loading("Saving profile");
+    const toastId = silent ? undefined : notify.save.loading("Saving profile");
     try {
       await updateProfile.mutateAsync({
         userId: session.user.id,
@@ -129,29 +134,35 @@ export function useDashboardSubmits({
         bio: data.bio,
         bookAcall: data.bookAcall,
       });
-      notify.save.success("Profile saved.", { id: toastId });
+      if (!silent) notify.save.success("Profile saved.", { id: toastId });
     } catch (error) {
-      notify.save.error(
-        getErrorMessage(
-          error,
-          "Couldn't save profile. Try again.",
-        ),
-        { id: toastId },
-      );
+      if (!silent) {
+        notify.save.error(
+          getErrorMessage(
+            error,
+            "Couldn't save profile. Try again.",
+          ),
+          { id: toastId },
+        );
+      }
       throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const onLinksSubmit = async (data: LinksSchema) => {
+  const onLinksSubmit = async (
+    data: LinksSchema,
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     if (!profile?.id) {
-      notify.save.error("Profile still loading. Try again.");
-      return;
+      if (!silent) notify.save.error("Profile still loading. Try again.");
+      throw new Error("Profile still loading. Try again.");
     }
 
     setIsSaving(true);
-    const toastId = notify.save.loading("Saving links");
+    const toastId = silent ? undefined : notify.save.loading("Saving links");
     const formattedLinks = (data.links || [])
       .map((link) => {
         const normalizedUrl = normalizeLinkUrl(link.url || "");
@@ -168,7 +179,7 @@ export function useDashboardSubmits({
     for (const link of formattedLinks) {
       const validation = validateLink(link);
       if (!validation.ok) {
-        notify.save.error(validation.error, { id: toastId });
+        if (!silent) notify.save.error(validation.error, { id: toastId });
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -180,28 +191,34 @@ export function useDashboardSubmits({
         links: formattedLinks,
       });
       clearDashboardDraft("links", profile.id);
-      notify.save.success("Links saved.", { id: toastId });
+      if (!silent) notify.save.success("Links saved.", { id: toastId });
     } catch (error) {
-      notify.save.error(
-        getErrorMessage(error, "Couldn't save links. Try again."),
-        { id: toastId },
-      );
+      if (!silent) {
+        notify.save.error(
+          getErrorMessage(error, "Couldn't save links. Try again."),
+          { id: toastId },
+        );
+      }
       throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const onExperienceSubmit = async (data: ExperienceSchema) => {
+  const onExperienceSubmit = async (
+    data: ExperienceSchema,
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     setIsSaving(true);
 
     if (!profile?.id) {
-      notify.save.error("Profile still loading. Try again.");
+      if (!silent) notify.save.error("Profile still loading. Try again.");
       setIsSaving(false);
-      return;
+      throw new Error("Profile still loading. Try again.");
     }
 
-    const toastId = notify.save.loading("Saving experience");
+    const toastId = silent ? undefined : notify.save.loading("Saving experience");
 
     const formattedExperience = (data.experiences || [])
       .map((experience) => ({
@@ -218,7 +235,7 @@ export function useDashboardSubmits({
     for (const experience of formattedExperience) {
       const validation = validateExperience(experience);
       if (!validation.ok) {
-        notify.save.error(validation.error, { id: toastId });
+        if (!silent) notify.save.error(validation.error, { id: toastId });
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -230,25 +247,31 @@ export function useDashboardSubmits({
         experiences: formattedExperience,
       });
       clearDashboardDraft("experience", profile.id);
-      notify.save.success("Experience saved.", { id: toastId });
+      if (!silent) notify.save.success("Experience saved.", { id: toastId });
     } catch (error) {
-      notify.save.error(getErrorMessage(error, "Couldn't save experience. Try again."), { id: toastId });
+      if (!silent) {
+        notify.save.error(getErrorMessage(error, "Couldn't save experience. Try again."), { id: toastId });
+      }
       throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const onSubmitProjects = async (data: ProjectsSchema) => {
+  const onSubmitProjects = async (
+    data: ProjectsSchema,
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     setIsSaving(true);
 
     if (!profile?.id) {
-      notify.save.error("Profile still loading. Try again.");
+      if (!silent) notify.save.error("Profile still loading. Try again.");
       setIsSaving(false);
-      return;
+      throw new Error("Profile still loading. Try again.");
     }
 
-    const toastId = notify.save.loading("Saving projects");
+    const toastId = silent ? undefined : notify.save.loading("Saving projects");
 
     const formattedProjects = (data.projects || [])
       .map((project) => ({
@@ -270,7 +293,7 @@ export function useDashboardSubmits({
     for (const project of formattedProjects) {
       const validation = validateProject(project);
       if (!validation.ok) {
-        notify.save.error(validation.error, { id: toastId });
+        if (!silent) notify.save.error(validation.error, { id: toastId });
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -282,22 +305,28 @@ export function useDashboardSubmits({
         projects: formattedProjects,
       });
       clearDashboardDraft("projects", profile.id);
-      notify.save.success("Projects saved.", { id: toastId });
+      if (!silent) notify.save.success("Projects saved.", { id: toastId });
     } catch (error) {
-      notify.save.error(getErrorMessage(error, "Couldn't save projects. Try again."), { id: toastId });
+      if (!silent) {
+        notify.save.error(getErrorMessage(error, "Couldn't save projects. Try again."), { id: toastId });
+      }
       throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const onSubmitSkills = async (data: SkillsSchema) => {
+  const onSubmitSkills = async (
+    data: SkillsSchema,
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     setIsSaving(true);
 
     if (!profile?.id) {
-      notify.save.error("Profile still loading. Try again.");
+      if (!silent) notify.save.error("Profile still loading. Try again.");
       setIsSaving(false);
-      return;
+      throw new Error("Profile still loading. Try again.");
     }
 
     const formattedSkills = (data.skills || [])
@@ -307,36 +336,45 @@ export function useDashboardSubmits({
       }))
       .filter((skill) => skill.value);
 
-    const toastId = notify.save.loading("Saving skills");
+    const toastId = silent ? undefined : notify.save.loading("Saving skills");
     try {
       await createSkills.mutateAsync({
         userId: profile.id,
         skills: formattedSkills,
       });
-      notify.save.success("Skills saved.", { id: toastId });
+      if (!silent) notify.save.success("Skills saved.", { id: toastId });
     } catch (error) {
-      notify.save.error(
-        getErrorMessage(
-          error,
-          "Couldn't save skills. Try again.",
-        ),
-        { id: toastId },
-      );
+      if (!silent) {
+        notify.save.error(
+          getErrorMessage(
+            error,
+            "Couldn't save skills. Try again.",
+          ),
+          { id: toastId },
+        );
+      }
       throw error;
     } finally {
       setIsSaving(false);
     }
   };
 
-  const onSubmitBlogs = async (data: BlogsSchema, type: "INTERNAL" | "EXTERNAL" = "EXTERNAL") => {
+  const onSubmitBlogs = async (
+    data: BlogsSchema,
+    type: "INTERNAL" | "EXTERNAL" = "EXTERNAL",
+    options: SectionSubmitOptions = {},
+  ) => {
+    const silent = Boolean(options.silent);
     if (!profile?.id) {
-      notify.save.error("Profile still loading. Try again.");
-      return;
+      if (!silent) notify.save.error("Profile still loading. Try again.");
+      throw new Error("Profile still loading. Try again.");
     }
 
     setIsSaving(true);
     const isArticleSection = type === "INTERNAL";
-    const toastId = notify.save.loading(isArticleSection ? "Saving articles" : "Saving blogs");
+    const toastId = silent
+      ? undefined
+      : notify.save.loading(isArticleSection ? "Saving articles" : "Saving blogs");
     const formattedBlogs = (data.blogs || [])
       .map((blog) => ({
         id: blog.id,
@@ -359,7 +397,7 @@ export function useDashboardSubmits({
         : validateExternalBlog(blog);
 
       if (!validation.ok) {
-        notify.save.error(validation.error, { id: toastId });
+        if (!silent) notify.save.error(validation.error, { id: toastId });
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -372,12 +410,16 @@ export function useDashboardSubmits({
         blogs: formattedBlogs,
       });
       clearDashboardDraft(isArticleSection ? "articles" : "blogs", profile.id);
-      notify.save.success(isArticleSection ? "Articles saved." : "Blogs saved.", { id: toastId });
+      if (!silent) {
+        notify.save.success(isArticleSection ? "Articles saved." : "Blogs saved.", { id: toastId });
+      }
     } catch (error) {
-      notify.save.error(
-        getErrorMessage(error, isArticleSection ? "Couldn't save articles. Try again." : "Couldn't save blogs. Try again."),
-        { id: toastId },
-      );
+      if (!silent) {
+        notify.save.error(
+          getErrorMessage(error, isArticleSection ? "Couldn't save articles. Try again." : "Couldn't save blogs. Try again."),
+          { id: toastId },
+        );
+      }
       throw error;
     } finally {
       setIsSaving(false);

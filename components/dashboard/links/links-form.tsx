@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useForm,
   useFieldArray,
@@ -16,6 +16,7 @@ import { getInitialLinks } from "@/lib/utils/links";
 import { linksSchema } from "@/lib/schemas/links";
 import { Props } from "@/lib/utils/links";
 import { LinkCard } from "@/components/dashboard/links/link-card";
+import { AddLinkDialog } from "@/components/dashboard/links/add-link-dialog";
 import { useSectionSave } from "@/hooks/use-section-save";
 import { SectionHeading } from "@/components/dashboard/section-heading";
 import { AddItemPanel } from "@/components/dashboard/add-item-panel";
@@ -24,7 +25,19 @@ import { SortableSection, SortableItem } from "@/components/dashboard/sortable-s
 import { hasOrderChanged } from "@/lib/utils/collection-order";
 
 export default function LinksForm({ profile, formRef, onSubmit }: Props) {
+  const [isAddDialogOpen, setIsAddDialogOpen] = useState(false);
+  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
   const initialValues = useMemo(() => getInitialLinks(profile), [profile]);
+
+  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
+    setEditingCards((prev) => {
+      if (editing ? prev.has(key) : !prev.has(key)) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
   const {
     register,
     handleSubmit,
@@ -32,7 +45,7 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
     reset,
     setValue,
     getValues,
-    formState: { errors, isDirty },
+    formState: { errors },
   } = useForm<LinksSchema>({
     resolver: zodResolver(linksSchema),
     defaultValues: initialValues,
@@ -80,10 +93,17 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("links", {
     isDirty: isLinksDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        await onSubmit(data);
-      })();
+    pauseAutoSave: editingCards.size > 0,
+    autoSaveTrigger: watchedLinks,
+    onSave: async (options) => {
+      await handleSubmit(
+        async (data) => {
+          await onSubmit(data, options);
+        },
+        async () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       if (profile?.id) clearDashboardDraft("links", profile.id);
@@ -116,10 +136,13 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
   }, [isLinksDirty, profile?.id, watchedLinks]);
 
   return (
+    <>
     <form
       id="dashboard-form"
       ref={formRef}
-      onSubmit={handleSubmit(onSubmit, () => {
+      onSubmit={handleSubmit(async (data) => {
+        await onSubmit(data);
+      }, () => {
         notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
@@ -156,13 +179,33 @@ export default function LinksForm({ profile, formRef, onSubmit }: Props) {
                 reset={reset}
                 profile={profile}
                 allLinks={watchedLinks}
+                itemKey={f.fieldId}
+                onEditingChange={handleCardEditingChange}
               />
             </SortableItem>
           ))}
         </SortableSection>
       </div>
 
-      <AddItemPanel title="Add another link" buttonLabel="Add link" onClick={() => append({ label: "", url: "", isenable: true })} />
+      <AddItemPanel
+        title="Add another link"
+        buttonLabel="Add link"
+        onClick={() => setIsAddDialogOpen(true)}
+      />
     </form>
+    <AddLinkDialog
+      open={isAddDialogOpen}
+      existingLinks={watchedLinks}
+      onClose={() => setIsAddDialogOpen(false)}
+      onAdd={(link) =>
+        append({
+          label: link.label,
+          url: link.url,
+          type: link.type,
+          isenable: link.isenable,
+        })
+      }
+    />
+    </>
   );
 }

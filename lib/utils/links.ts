@@ -2,6 +2,7 @@ import { LinksSchema } from "@/lib/schemas/links";
 import { readDashboardDraft } from "../cache/dashboard-drafts";
 import { RefObject } from "react";
 import { LinkType } from "@/db/enums";
+import type { SectionSubmitOptions } from "@/lib/types/dashboard";
 
 export type ProfileLink = {
   id?: string | null;
@@ -18,7 +19,7 @@ export type LinksProfile = {
 export type Props = {
   profile?: LinksProfile;
   formRef: RefObject<HTMLFormElement | null>;
-  onSubmit: (data: LinksSchema) => void | Promise<void>;
+  onSubmit: (data: LinksSchema, options?: SectionSubmitOptions) => void | Promise<void>;
 };
 
 export function linksFromProfile(links: ProfileLink[] = []): LinksSchema {

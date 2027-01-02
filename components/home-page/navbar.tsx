@@ -190,7 +190,7 @@ const Navbar = () => {
             {isDark ? <Sun size={14} /> : <Moon size={14} />}
           </button>
           <button
-            className="lf-focus p-1.5 rounded-lg text-(--lf-muted) hover:text-(--lf-ink) transition-colors duration-150"
+            className="lf-focus p-1.5 rounded-lg cursor-pointer text-(--lf-muted) hover:text-(--lf-ink) transition-colors duration-150"
             onClick={() => setMenuOpen(!menuOpen)}
             aria-label={menuOpen ? "Close menu" : "Open menu"}
             aria-expanded={menuOpen}

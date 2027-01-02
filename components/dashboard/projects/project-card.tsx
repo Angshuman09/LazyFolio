@@ -35,6 +35,8 @@ export function ProjectCard({
     getValues,
     reset,
     profile,
+    itemKey,
+    onEditingChange,
   }: {
     field: FieldArrayWithId<ProjectsSchema, "projects", "projectfield">;
     index: number;
@@ -47,10 +49,21 @@ export function ProjectCard({
     getValues: UseFormGetValues<ProjectsSchema>;
     reset: UseFormReset<ProjectsSchema>;
     profile?: { id?: string; projects?: ProfileProject[] };
+    itemKey?: string;
+    onEditingChange?: (key: string, editing: boolean) => void;
   }) {
     const [isEditing, setIsEditing] = useState(
       () => !(field?.title || field?.projectLink || field?.githubLink),
     );
+
+    useEffect(() => {
+      if (itemKey) onEditingChange?.(itemKey, isEditing);
+    }, [isEditing, itemKey, onEditingChange]);
+
+    useEffect(() => {
+      if (!itemKey) return;
+      return () => onEditingChange?.(itemKey, false);
+    }, [itemKey, onEditingChange]);
   
     const createProject = useCreateProject();
     const deleteProject = useDeleteProject();

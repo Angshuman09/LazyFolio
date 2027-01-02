@@ -9,7 +9,7 @@ import { isValidUrl } from '@/lib/utils/links';
 import { getWordCount } from '@/lib/utils/tiptap-content';
 import { BookOpen, Check, ExternalLink, Loader2, Pencil, Trash2 } from 'lucide-react';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {  type FieldArrayWithId,
     type FieldErrors,
     type UseFieldArrayRemove,
@@ -40,6 +40,8 @@ export function BlogCard({
     getValues,
     reset,
     onOpenEditor,
+    itemKey,
+    onEditingChange,
   }: {
     field: FieldArrayWithId<BlogsSchema, "blogs", "fieldId">;
     index: number;
@@ -55,6 +57,8 @@ export function BlogCard({
     getValues: UseFormGetValues<BlogsSchema>;
     reset: UseFormReset<BlogsSchema>;
     onOpenEditor: (idx: number) => void;
+    itemKey?: string;
+    onEditingChange?: (key: string, editing: boolean) => void;
   }) {
     const [isEditingState, setIsEditing] = useState(
       () => !(field?.title || field?.blogLink),
@@ -94,6 +98,16 @@ export function BlogCard({
     const isInternal = (values?.type ?? mode) === "INTERNAL";
     const hasErrors = hasFieldArrayErrors(errors, "blogs", index);
     const isEditing = !isInternal && (isEditingState || hasErrors);
+
+    useEffect(() => {
+      if (itemKey) onEditingChange?.(itemKey, isEditing);
+    }, [isEditing, itemKey, onEditingChange]);
+
+    useEffect(() => {
+      if (!itemKey) return;
+      return () => onEditingChange?.(itemKey, false);
+    }, [itemKey, onEditingChange]);
+
     const [deleting, setDeleting] = useState(false);
     const deleteBlog = useDeleteBlog();
     const updateVisibility = useUpdateVisibility();

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useFieldArray,
   useForm,
@@ -37,6 +37,17 @@ export default function BlogsForm({
   const isArticleMode = mode === "INTERNAL";
   const draftSection = isArticleMode ? "articles" : "blogs";
   const router = useRouter();
+  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
+
+  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
+    setEditingCards((prev) => {
+      if (editing ? prev.has(key) : !prev.has(key)) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
 
   const sectionBlogs = useMemo(
     () => (profile?.blogs || []).filter((blog) => {
@@ -96,17 +107,19 @@ export default function BlogsForm({
     return false;
   }, [watchedBlogs, sectionBlogs, mode]);
 
-  const isBlogsDirtyRef = useRef(isBlogsDirty);
-  useEffect(() => {
-    isBlogsDirtyRef.current = isBlogsDirty;
-  }, [isBlogsDirty]);
-
   const { error: sectionError } = useSectionSave(draftSection, {
     isDirty: isBlogsDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        if (onSubmit) await onSubmit(data);
-      })();
+    pauseAutoSave: editingCards.size > 0,
+    autoSaveTrigger: watchedBlogs,
+    onSave: async (options) => {
+      await handleSubmit(
+        async (data) => {
+          if (onSubmit) await onSubmit(data, options);
+        },
+        async () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       if (profile?.id) clearDashboardDraft(draftSection, profile.id);
@@ -132,14 +145,7 @@ export default function BlogsForm({
     }
 
     const cachedDraft = readDashboardDraft<BlogsSchema>(draftSection, profile.id);
-    if (cachedDraft) {
-      reset(cachedDraft);
-      return;
-    }
-
-    if (!isBlogsDirtyRef.current) {
-      reset(blogsFromProfile(sectionBlogs));
-    }
+    reset(cachedDraft || blogsFromProfile(sectionBlogs));
   }, [draftSection, profile?.id, sectionBlogs, reset, isArticleMode]);
 
   useEffect(() => {
@@ -178,7 +184,9 @@ export default function BlogsForm({
       <form
         id="dashboard-form"
         ref={formRef}
-        onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
+        onSubmit={handleSubmit(async (data) => {
+          if (onSubmit) await onSubmit(data);
+        }, () => {
           notify.save.error("Fix the highlighted fields before saving.");
         })}
       >
@@ -223,6 +231,8 @@ export default function BlogsForm({
                   getValues={getValues}
                   reset={reset}
                   onOpenEditor={handleOpenEditor}
+                  itemKey={f.fieldId}
+                  onEditingChange={handleCardEditingChange}
                 />
               </SortableItem>
             ))}

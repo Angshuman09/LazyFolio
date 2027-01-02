@@ -1,11 +1,14 @@
 import type { DashboardSection } from "./save-store";
 import { useSaveStore } from "./save-store";
 import { clearDashboardDraft } from "../cache/dashboard-drafts";
+import type { SectionSubmitOptions } from "@/lib/types/dashboard";
 
-const saveRegistry = new Map<DashboardSection, () => Promise<void>>();
+type SaveFn = (options?: SectionSubmitOptions) => Promise<void>;
+
+const saveRegistry = new Map<DashboardSection, SaveFn>();
 const discardRegistry = new Map<DashboardSection, () => void>();
 
-export function registerSave(section: DashboardSection, saveFn: () => Promise<void>) {
+export function registerSave(section: DashboardSection, saveFn: SaveFn) {
   saveRegistry.set(section, saveFn);
 }
 
@@ -21,7 +24,7 @@ export function unregisterDiscard(section: DashboardSection) {
   discardRegistry.delete(section);
 }
 
-export function getSaveFn(section: DashboardSection): (() => Promise<void>) | undefined {
+export function getSaveFn(section: DashboardSection): SaveFn | undefined {
   return saveRegistry.get(section);
 }
 

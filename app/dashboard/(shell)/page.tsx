@@ -173,7 +173,7 @@ export default function DashboardPage() {
                 profile={profile}
                 formRef={formRef}
                 mode="EXTERNAL"
-                onSubmit={(data) => onSubmitBlogs(data, "EXTERNAL")}
+                onSubmit={(data, options) => onSubmitBlogs(data, "EXTERNAL", options)}
               />
             )}
             {tab === "articles" && (
@@ -194,7 +194,7 @@ export default function DashboardPage() {
                     profile={profile}
                     formRef={formRef}
                     mode="INTERNAL"
-                    onSubmit={(data) => onSubmitBlogs(data, "INTERNAL")}
+                    onSubmit={(data, options) => onSubmitBlogs(data, "INTERNAL", options)}
                     isSubscribed={subData?.isActive}
                     onSupportMe={() => setSupportMeOpen(true)}
                   />

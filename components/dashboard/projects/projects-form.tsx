@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   useFieldArray,
   useForm,
@@ -68,7 +68,18 @@ function getInitialProjects(profile?: { id?: string; projects?: ProfileProject[]
 }
 
 export default function ProjectsForm({ profile, formRef, onSubmit }: Props) {
+  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
   const initialValues = useMemo(() => getInitialProjects(profile), [profile]);
+
+  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
+    setEditingCards((prev) => {
+      if (editing ? prev.has(key) : !prev.has(key)) return prev;
+      const next = new Set(prev);
+      if (editing) next.add(key);
+      else next.delete(key);
+      return next;
+    });
+  }, []);
 
   const {
     register,
@@ -135,10 +146,17 @@ export default function ProjectsForm({ profile, formRef, onSubmit }: Props) {
 
   const { error: sectionError } = useSectionSave("projects", {
     isDirty: isProjectsDirty,
-    onSave: async () => {
-      await handleSubmit(async (data) => {
-        if (onSubmit) await onSubmit(data);
-      })();
+    pauseAutoSave: editingCards.size > 0,
+    autoSaveTrigger: watchedProjects,
+    onSave: async (options) => {
+      await handleSubmit(
+        async (data) => {
+          if (onSubmit) await onSubmit(data, options);
+        },
+        async () => {
+          throw new Error("Fix the highlighted fields before saving.");
+        },
+      )();
     },
     onDiscard: () => {
       if (profile?.id) clearDashboardDraft("projects", profile.id);
@@ -173,7 +191,9 @@ export default function ProjectsForm({ profile, formRef, onSubmit }: Props) {
     <form
       id="dashboard-form"
       ref={formRef}
-      onSubmit={handleSubmit(onSubmit ?? (() => {}), () => {
+      onSubmit={handleSubmit(async (data) => {
+        if (onSubmit) await onSubmit(data);
+      }, () => {
         notify.save.error("Fix the highlighted fields before saving.");
       })}
     >
@@ -209,6 +229,8 @@ export default function ProjectsForm({ profile, formRef, onSubmit }: Props) {
                 getValues={getValues}
                 reset={reset}
                 profile={profile}
+                itemKey={f.projectfield}
+                onEditingChange={handleCardEditingChange}
               />
             </SortableItem>
           ))}
