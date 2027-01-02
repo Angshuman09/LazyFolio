@@ -30,8 +30,11 @@ export async function POST(req: NextRequest) {
       }
     }
 
-    const country = req.headers.get("x-vercel-ip-country");
+    const country =
+      req.headers.get("x-vercel-ip-country") ||
+      req.headers.get("cf-ipcountry");
     const userAgent = req.headers.get("user-agent");
+    const serviceSecret = process.env.INSIGHTS_SERVICE_SECRET?.trim();
 
     // Use a short timeout (1.5s) so background tracking never blocks or hangs
     const controller = new AbortController();
@@ -41,6 +44,7 @@ export async function POST(req: NextRequest) {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
+        ...(serviceSecret ? { "x-service-secret": serviceSecret } : {}),
         ...(ip ? { "x-real-ip": ip } : {}),
         ...(userAgent ? { "user-agent": userAgent } : {}),
         ...(country ? { "x-vercel-ip-country": country } : {}),

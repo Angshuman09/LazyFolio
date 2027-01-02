@@ -16,6 +16,7 @@ import {
 import { authClient } from "@/lib/auth/auth-client";
 import { useThemeStore } from "@/lib/utils/theme-store";
 import { Button } from "@/components/ui/button";
+import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
 
 type AuthStep = "email" | "otp";
 
@@ -65,6 +66,8 @@ export default function AuthPage() {
   const [step, setStep] = useState<AuthStep>("email");
   const [email, setEmail] = useState("");
   const [otp, setOtp] = useState("");
+  const [otpError, setOtpError] = useState<string | null>(null);
+  const [otpSuccess, setOtpSuccess] = useState(false);
   const [loading, setLoading] = useState(false);
   const [socialLoading, setSocialLoading] = useState<"google" | "github" | null>(null);
   const [devOtpHint, setDevOtpHint] = useState<string | null>(null);
@@ -84,12 +87,13 @@ export default function AuthPage() {
     );
   }, [setTheme]);
 
-  // Already signed in? Skip auth screen
+  // Already signed in? Skip auth screen — but hold while a request is in flight
+  // or the OTP success sweep is playing (that path navigates itself when done).
   useEffect(() => {
-    if (session && !sessionLoading) {
+    if (session && !sessionLoading && !loading && !otpSuccess) {
       router.replace("/dashboard");
     }
-  }, [session, sessionLoading, router]);
+  }, [session, sessionLoading, loading, router, otpSuccess]);
 
   // Countdown timer for OTP resend
   useEffect(() => {
@@ -99,6 +103,12 @@ export default function AuthPage() {
     }, 1000);
     return () => clearInterval(timer);
   }, [countdown]);
+
+  // The OTP input is disabled while verifying (which drops focus), so put the
+  // caret back once an error lands and the field is usable again.
+  useEffect(() => {
+    if (otpError && !loading) otpInputRef.current?.focus();
+  }, [otpError, loading]);
 
   // Fetch Dev OTP helper if in dev mode
   const fetchDevOtp = async (targetEmail: string): Promise<string | null> => {
@@ -228,6 +238,8 @@ export default function AuthPage() {
 
         notify.auth.success("Code sent. Check your inbox.");
         setOtp("");
+        setOtpError(null);
+        setOtpSuccess(false);
         setDevOtpHint(null);
         setCountdown(60);
         setStep("otp");
@@ -245,9 +257,12 @@ export default function AuthPage() {
     // Step 2: Verify OTP & sign in (or auto-create account)
     const cleanOtp = otp.trim();
     if (cleanOtp.length !== 6) {
-      notify.auth.error("Enter the 6-digit code.");
+      setOtpError("Enter the 6-digit code.");
       return;
     }
+
+    // Clear first so a repeated failure re-triggers the shake
+    setOtpError(null);
 
     try {
       setLoading(true);
@@ -258,13 +273,15 @@ export default function AuthPage() {
       });
 
       if (res?.error) {
-        notify.auth.error(res.error.message || "Invalid or expired code.");
+        setOtpError(res.error.message || "Invalid or expired code.");
         setLoading(false);
         return;
       }
 
+      // Let the success sweep play before navigating away
+      setOtpSuccess(true);
       notify.auth.success("Signed in.");
-      router.replace("/dashboard");
+      setTimeout(() => router.replace("/dashboard"), 900);
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : "Verification failed";
       notify.auth.error(msg);
@@ -296,6 +313,8 @@ export default function AuthPage() {
 
       notify.auth.success("New code sent. Check your inbox.");
       setOtp("");
+      setOtpError(null);
+      setOtpSuccess(false);
       setDevOtpHint(null);
       setCountdown(60);
       setLoading(false);
@@ -446,21 +465,28 @@ export default function AuthPage() {
                     {countdown > 0 ? `Resend in ${countdown}s` : "Resend code"}
                   </button>
                 </div>
-                <input
+                <InputOTP
                   id="auth-otp"
                   ref={otpInputRef}
-                  type="text"
-                  inputMode="numeric"
-                  autoComplete="one-time-code"
-                  maxLength={6}
-                  placeholder="Enter 6-digit code"
                   value={otp}
-                  onChange={(e) => setOtp(e.target.value.replace(/[^0-9]/g, ""))}
-                  disabled={loading}
-                  required
+                  onChange={(next) => {
+                    setOtp(next);
+                    setOtpError(null);
+                  }}
+                  maxLength={6}
+                  disabled={loading && !otpSuccess}
                   autoFocus
-                  className="h-12 w-full rounded-full bg-(--lf-surface) border border-(--lf-border) px-4 text-center font-mono text-lg font-bold tracking-[0.3em] text-(--lf-ink) placeholder:tracking-normal placeholder:font-sans placeholder:font-normal placeholder:text-sm placeholder:text-(--lf-sub) focus:outline-none focus:border-(--lf-accent) focus:ring-2 focus:ring-(--lf-accent-soft) transition-all"
-                />
+                  aria-invalid={otpError ? true : undefined}
+                  error={otpError}
+                  success={otpSuccess}
+                  containerClassName="w-full justify-center"
+                >
+                  <InputOTPGroup className="gap-2.5">
+                    {Array.from({ length: 6 }, (_, index) => (
+                      <InputOTPSlot key={index} index={index} className="w-12 max-sm:min-h-0" />
+                    ))}
+                  </InputOTPGroup>
+                </InputOTP>
               </div>
             )}
 
@@ -470,7 +496,9 @@ export default function AuthPage() {
               disabled={loading || !!socialLoading}
               className="mt-1 h-11 w-full rounded-full bg-(--lf-accent) hover:bg-(--lf-accent-hover) active:scale-[0.99] text-white font-medium text-sm transition-all duration-150 flex items-center justify-center gap-2 cursor-pointer shadow-xs disabled:opacity-60 disabled:cursor-not-allowed"
             >
-              {loading ? (
+              {otpSuccess ? (
+                "Signed in..."
+              ) : loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
                   <span>{step === "email" ? "Sending code..." : "Verifying..."}</span>
@@ -531,6 +559,8 @@ export default function AuthPage() {
                   onClick={() => {
                     setStep("email");
                     setOtp("");
+                    setOtpError(null);
+                    setOtpSuccess(false);
                     setDevOtpHint(null);
                     setCountdown(0);
                   }}

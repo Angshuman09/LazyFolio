@@ -719,3 +719,189 @@ html, body {
 .lf-toast-spinner {
   animation: lf-toast-spin 0.8s linear infinite;
 }
+
+/* Input OTP (components/ui/input-otp.tsx): digit trail, success bounce,
+   processing wave, error reveal, and invalid shake. */
+:root {
+  --otp-wave-duration: 1.15s;
+  --otp-wave-stagger: 70ms;
+  --otp-wave-dim: 0.28;
+  --otp-wave-ease: ease-in-out;
+  --otp-trail-duration: 0.4s;
+  --otp-trail-stagger: 45ms;
+  --otp-trail-width: 3px;
+  --otp-trail-color: #00000073;
+  --otp-trail-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --otp-success-duration: 0.34s;
+  --otp-success-stagger: 48ms;
+  --otp-success-width: 3px;
+  --otp-success-color: oklch(68% 0.16 240);
+  --otp-bounce-duration: 0.42s;
+  --otp-bounce-lift: 8px;
+  --shake-distance: 6px;
+  --shake-overshoot: 4px;
+  --shake-dur-a: 80ms;
+  --shake-dur-b: 60ms;
+  --shake-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --revert-dur: 0.28s;
+}
+
+.dark {
+  --otp-trail-color: #ffffff8c;
+  --otp-success-color: oklch(75% 0.15 240);
+}
+
+/* Digits are in, code not verified yet: gentle opacity wave across the slots. */
+.otp-processing {
+  animation: otp-processing var(--otp-wave-duration) var(--otp-wave-ease)
+    calc(var(--otp-wave-index) * var(--otp-wave-stagger)) infinite both;
+  will-change: opacity;
+}
+
+/* Paste sweep: a ring of shadow travels across the freshly filled slots. */
+.otp-trail {
+  animation: otp-trail var(--otp-trail-duration) var(--otp-trail-ease)
+    calc(var(--otp-trail-index) * var(--otp-trail-stagger)) forwards;
+}
+
+/* Success sweep: the same travel in a success tone. */
+.otp-trail-success {
+  animation: otp-trail-success var(--otp-success-duration) cubic-bezier(0.33, 0, 0.67, 1)
+    calc(var(--otp-trail-index) * var(--otp-success-stagger)) forwards;
+}
+
+/* Success sweep: each verified slot hops in turn. */
+.otp-bounce {
+  animation: otp-bounce var(--otp-bounce-duration) linear
+    calc(var(--otp-trail-index) * var(--otp-success-stagger)) forwards;
+  will-change: transform;
+}
+
+.otp-shake {
+  animation: t-input-shake calc(var(--shake-dur-a) * 2 + var(--shake-dur-b) * 2) linear;
+}
+
+/* Inline error message: grid-rows collapse + blur/slide reveal. */
+.error-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  filter: blur(2px);
+  transform: translate(-8px);
+  transition:
+    grid-template-rows var(--revert-dur) ease-out,
+    opacity var(--revert-dur) ease-out,
+    filter var(--revert-dur) ease-out,
+    transform var(--revert-dur) var(--shake-ease);
+}
+
+.error-reveal > * {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.error-reveal[data-shown] {
+  opacity: 1;
+  filter: blur();
+  grid-template-rows: 1fr;
+  transform: translate(0);
+}
+
+@keyframes t-input-shake {
+  0% {
+    animation-timing-function: var(--shake-ease);
+    transform: translate(0);
+  }
+  28.57% {
+    transform: translateX(var(--shake-distance));
+    animation-timing-function: var(--shake-ease);
+  }
+  57.14% {
+    transform: translateX(calc(var(--shake-distance) * -1));
+    animation-timing-function: var(--shake-ease);
+  }
+  78.57% {
+    transform: translateX(var(--shake-overshoot));
+    animation-timing-function: var(--shake-ease);
+  }
+  to {
+    transform: translate(0);
+  }
+}
+
+@keyframes otp-trail {
+  0% {
+    box-shadow: 0 0 0 var(--otp-trail-width) var(--otp-trail-color);
+  }
+  to {
+    box-shadow: 0 0 #0000;
+  }
+}
+
+@keyframes otp-trail-success {
+  0%,
+  24% {
+    box-shadow: 0 0 0 var(--otp-success-width) var(--otp-success-color);
+  }
+  to {
+    box-shadow: 0 0 #0000;
+  }
+}
+
+@keyframes otp-bounce {
+  0% {
+    animation-timing-function: var(--otp-trail-ease);
+    transform: translateY(0);
+  }
+  22% {
+    transform: translateY(calc(var(--otp-bounce-lift) * -1));
+    animation-timing-function: linear;
+  }
+  38% {
+    transform: translateY(calc(var(--otp-bounce-lift) * -1));
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  60% {
+    transform: translateY(calc(var(--otp-bounce-lift) * 0.3));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+  }
+  78% {
+    transform: translateY(calc(var(--otp-bounce-lift) * -0.15));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+  }
+  92% {
+    transform: translateY(calc(var(--otp-bounce-lift) * 0.06));
+    animation-timing-function: cubic-bezier(0.33, 0, 0.67, 1);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes otp-processing {
+  0%,
+  40%,
+  to {
+    opacity: 1;
+  }
+  16% {
+    opacity: var(--otp-wave-dim);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .otp-processing,
+  .otp-trail,
+  .otp-trail-success,
+  .otp-bounce {
+    animation: none;
+  }
+  .otp-shake {
+    animation: none !important;
+    transform: none !important;
+  }
+  .error-reveal {
+    filter: none;
+    transform: none;
+  }
+}

@@ -22,7 +22,7 @@ export const SITE_TAGLINE = "Your Internet Home — Personal Site, Ready-Made";
 export const SITE_DEFAULT_TITLE =
   "Lazyfolio | Your Internet Home for Developers, Designers & Creators";
 export const SITE_DESCRIPTION =
-  "Build and launch a clean, fast developer portfolio website in minutes: free templates, custom subdomain (yourname.lazyfolio.me), built-in blog, and privacy-friendly analytics.";
+  "Build and launch a clean, fast developer personal site in minutes: free templates, custom subdomain (yourname.lazyfolio.me), built-in blog, and privacy-friendly analytics.";
 export const SITE_OG_IMAGE = "/banner.webp";
 export const SITE_OG_IMAGE_WIDTH = 2940;
 export const SITE_OG_IMAGE_HEIGHT = 1684;

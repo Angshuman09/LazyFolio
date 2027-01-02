@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="./public/lflogo.webp" alt="Lazyfolio Logo" width="120" />
+  <img src="./public/lflogo.webp" alt="Lazyfolio Logo" width="110" />
 </p>
 
 <h1 align="center">Lazyfolio</h1>
