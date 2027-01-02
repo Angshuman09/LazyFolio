@@ -485,9 +485,12 @@ export function useDashboardSubmits({
     options: SectionSubmitOptions = {},
   ) => {
     const silent = Boolean(options.silent);
+    const action = options.action;
     if (!profile?.id) {
-      if (!silent) notify.save.error("Profile still loading. Try again.");
-      throw new Error("Profile still loading. Try again.");
+      const message = "Profile still loading. Try again.";
+      if (!silent) notify.save.error(message);
+      else notifyActionError(action, message);
+      throw new Error(message);
     }
 
     setIsSaving(true);
@@ -518,6 +521,7 @@ export function useDashboardSubmits({
 
       if (!validation.ok) {
         if (!silent) notify.save.error(validation.error, { id: toastId });
+        else notifyActionError(action, validation.error);
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -534,24 +538,30 @@ export function useDashboardSubmits({
         notify.save.success(isArticleSection ? "Articles saved." : "Blogs saved.", { id: toastId });
       } else {
         const addedCount = formattedBlogs.filter((blog) => !blog.id).length;
-        if (addedCount > 0) {
-          notify.save.success(
+        const message = getActionSuccessMessage(action, addedCount, {
+          addOne: isArticleSection ? "Article added." : "Blog added.",
+          addMany: (count) =>
             isArticleSection
-              ? addedCount > 1
-                ? `${addedCount} articles added.`
-                : "Article added."
-              : addedCount > 1
-                ? `${addedCount} blogs added.`
-                : "Blog added.",
-          );
+              ? `${count} articles added.`
+              : `${count} blogs added.`,
+          edit: isArticleSection ? "Article updated." : "Blog updated.",
+          reorder: "Order updated.",
+        });
+        if (message) {
+          notify.save.success(message, { id: action?.toastId });
         }
       }
     } catch (error) {
+      const message = getErrorMessage(
+        error,
+        isArticleSection
+          ? "Couldn't save articles. Try again."
+          : "Couldn't save blogs. Try again.",
+      );
       if (!silent) {
-        notify.save.error(
-          getErrorMessage(error, isArticleSection ? "Couldn't save articles. Try again." : "Couldn't save blogs. Try again."),
-          { id: toastId },
-        );
+        notify.save.error(message, { id: toastId });
+      } else {
+        notifyActionError(action, message);
       }
       throw error;
     } finally {

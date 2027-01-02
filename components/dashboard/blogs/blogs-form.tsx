@@ -1,11 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import {
-  useFieldArray,
-  useForm,
-  useWatch,
-} from "react-hook-form";
+import { useEffect, useMemo, useState } from "react";
+import { useFieldArray, useForm, useWatch } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { notify } from "@/lib/toast";
 import { useRouter } from "next/navigation";
@@ -17,13 +13,27 @@ import {
 } from "@/lib/cache/dashboard-drafts";
 import { Props } from "@/lib/types/blogs";
 import { BlogCard } from "./blog-card";
+import { BlogDialog, type BlogDialogValues } from "./blog-dialog";
 import { getInitialBlogs, blogsFromProfile } from "@/lib/utils/blogs";
 import { useSectionSave } from "@/hooks/use-section-save";
+import { useSectionAction } from "@/hooks/use-section-action";
 import { SectionHeading } from "@/components/dashboard/section-heading";
 import { AddItemPanel } from "@/components/dashboard/add-item-panel";
 import { EmptySectionState } from "@/components/dashboard/empty-section-state";
-import { SortableSection, SortableItem } from "@/components/dashboard/sortable-section";
+import {
+  SortableSection,
+  SortableItem,
+} from "@/components/dashboard/sortable-section";
 import { hasOrderChanged } from "@/lib/utils/collection-order";
+
+type BlogDialogState =
+  | { mode: "add" }
+  | {
+      mode: "edit";
+      index: number;
+      blog: BlogDialogValues;
+    }
+  | null;
 
 export default function BlogsForm({
   profile,
@@ -37,23 +47,17 @@ export default function BlogsForm({
   const isArticleMode = mode === "INTERNAL";
   const draftSection = isArticleMode ? "articles" : "blogs";
   const router = useRouter();
-  const [editingCards, setEditingCards] = useState<Set<string>>(() => new Set());
-
-  const handleCardEditingChange = useCallback((key: string, editing: boolean) => {
-    setEditingCards((prev) => {
-      if (editing ? prev.has(key) : !prev.has(key)) return prev;
-      const next = new Set(prev);
-      if (editing) next.add(key);
-      else next.delete(key);
-      return next;
-    });
-  }, []);
+  const [blogDialog, setBlogDialog] = useState<BlogDialogState>(null);
+  const { startAction, takeAction, cancelAction } =
+    useSectionAction(draftSection);
 
   const sectionBlogs = useMemo(
-    () => (profile?.blogs || []).filter((blog) => {
-      const type = blog.type ?? (blog.content === null ? "EXTERNAL" : "INTERNAL");
-      return type === mode;
-    }),
+    () =>
+      (profile?.blogs || []).filter((blog) => {
+        const type =
+          blog.type ?? (blog.content === null ? "EXTERNAL" : "INTERNAL");
+        return type === mode;
+      }),
     [mode, profile?.blogs],
   );
   const defaultValues = useMemo<BlogsSchema>(
@@ -61,18 +65,11 @@ export default function BlogsForm({
     [profile, sectionBlogs, draftSection],
   );
 
-  const {
-    register,
-    handleSubmit,
-    control,
-    reset,
-    setValue,
-    getValues,
-    formState: { errors },
-  } = useForm<BlogsSchema>({
-    resolver: zodResolver(blogsSchema),
-    defaultValues,
-  });
+  const { handleSubmit, control, reset, setValue, getValues } =
+    useForm<BlogsSchema>({
+      resolver: zodResolver(blogsSchema),
+      defaultValues,
+    });
 
   const watchedBlogs = useWatch({ control, name: "blogs" });
 
@@ -96,11 +93,18 @@ export default function BlogsForm({
 
       if (!origItem) return true;
       if ((formItem.title || "") !== (origItem.title || "")) return true;
-      if ((formItem.description || "") !== (origItem.description || "")) return true;
+      if ((formItem.description || "") !== (origItem.description || ""))
+        return true;
       if ((formItem.blogLink || "") !== (origItem.blogLink || "")) return true;
-      if ((formItem.content || null) !== (origItem.content || null)) return true;
-      if ((formItem.isPublished ?? false) !== (origItem.isPublished ?? false)) return true;
-      if ((formItem.isEnabled ?? true) !== (origItem.isEnabled ?? origItem.isenable ?? true)) return true;
+      if ((formItem.content || null) !== (origItem.content || null))
+        return true;
+      if ((formItem.isPublished ?? false) !== (origItem.isPublished ?? false))
+        return true;
+      if (
+        (formItem.isEnabled ?? true) !==
+        (origItem.isEnabled ?? origItem.isenable ?? true)
+      )
+        return true;
       if ((formItem.type || mode) !== (origItem.type || mode)) return true;
       if ((formItem.slug || null) !== (origItem.slug || null)) return true;
     }
@@ -109,15 +113,27 @@ export default function BlogsForm({
 
   const { error: sectionError } = useSectionSave(draftSection, {
     isDirty: isBlogsDirty,
-    pauseAutoSave: editingCards.size > 0,
     autoSaveTrigger: watchedBlogs,
     onSave: async (options) => {
+      const action = takeAction();
+      const submitOptions = action ? { ...options, action } : options;
       await handleSubmit(
         async (data) => {
-          if (onSubmit) await onSubmit(data, options);
+          if (!onSubmit) {
+            const message = "Unable to save blogs.";
+            if (action?.toastId) {
+              notify.save.error(message, { id: action.toastId });
+            }
+            throw new Error(message);
+          }
+          await onSubmit(data, submitOptions);
         },
         async () => {
-          throw new Error("Fix the highlighted fields before saving.");
+          const message = "Fix the highlighted fields before saving.";
+          if (action?.toastId) {
+            notify.save.error(message, { id: action.toastId });
+          }
+          throw new Error(message);
         },
       )();
     },
@@ -127,11 +143,40 @@ export default function BlogsForm({
     },
   });
 
+  useEffect(() => {
+    // If edits settle back to the saved state before auto-save starts (e.g.
+    // dragging an item and dropping it back in place), clear the pending
+    // loading toast.
+    if (!isBlogsDirty) {
+      cancelAction();
+    }
+  }, [isBlogsDirty, cancelAction]);
+
   const { fields, append, remove, insert, move } = useFieldArray({
     control,
     name: "blogs",
     keyName: "fieldId",
   });
+
+  const handleReorder = (from: number, to: number) => {
+    startAction("reorder", "Saving order");
+    move(from, to);
+  };
+
+  const handleEditBlog = (index: number) => {
+    const blog = getValues(`blogs.${index}`);
+    if (!blog) return;
+
+    setBlogDialog({
+      mode: "edit",
+      index,
+      blog: {
+        title: blog.title || "",
+        description: blog.description || "",
+        blogLink: blog.blogLink || "",
+      },
+    });
+  };
 
   useEffect(() => {
     if (!profile?.id) {
@@ -144,14 +189,19 @@ export default function BlogsForm({
       return;
     }
 
-    const cachedDraft = readDashboardDraft<BlogsSchema>(draftSection, profile.id);
+    const cachedDraft = readDashboardDraft<BlogsSchema>(
+      draftSection,
+      profile.id,
+    );
     reset(cachedDraft || blogsFromProfile(sectionBlogs));
   }, [draftSection, profile?.id, sectionBlogs, reset, isArticleMode]);
 
   useEffect(() => {
     if (!profile?.id || isArticleMode) return;
     if (isBlogsDirty) {
-      writeDashboardDraft(draftSection, profile.id, { blogs: watchedBlogs || [] });
+      writeDashboardDraft(draftSection, profile.id, {
+        blogs: watchedBlogs || [],
+      });
     } else {
       clearDashboardDraft(draftSection, profile.id);
     }
@@ -184,17 +234,22 @@ export default function BlogsForm({
       <form
         id="dashboard-form"
         ref={formRef}
-        onSubmit={handleSubmit(async (data) => {
-          if (onSubmit) await onSubmit(data);
-        }, () => {
-          notify.save.error("Fix the highlighted fields before saving.");
-        })}
+        onSubmit={handleSubmit(
+          async (data) => {
+            if (onSubmit) await onSubmit(data);
+          },
+          () => {
+            notify.save.error("Fix the highlighted fields before saving.");
+          },
+        )}
       >
         <SectionHeading
           title={isArticleMode ? "Write Article" : "Blogs"}
-          description={isArticleMode
-            ? "Write and publish articles directly on your portfolio."
-            : "Add external blog posts and writing links to your portfolio."}
+          description={
+            isArticleMode
+              ? "Write and publish articles directly on your portfolio."
+              : "Add external blog posts and writing links to your portfolio."
+          }
         />
 
         {sectionError && (
@@ -205,34 +260,34 @@ export default function BlogsForm({
 
         <div className="mb-4">
           {fields.length === 0 && (
-            <EmptySectionState message={isArticleMode
-              ? "Draft an article to share your ideas and experience with visitors."
-              : "Add links to posts you have published on other platforms."} />
+            <EmptySectionState
+              message={
+                isArticleMode
+                  ? "Draft an article to share your ideas and experience with visitors."
+                  : "Add links to posts you have published on other platforms."
+              }
+            />
           )}
 
           <SortableSection
             ids={fields.map((f) => f.fieldId)}
-            onReorder={(from, to) => move(from, to)}
+            onReorder={handleReorder}
           >
             {fields.map((f, index) => (
               <SortableItem key={f.fieldId} id={f.fieldId}>
                 <BlogCard
-                  field={f}
                   index={index}
                   control={control}
-                  register={register}
-                  errors={errors}
-                  remove={remove}
-                  insert={insert}
-                  profile={profile}
+                  profileId={profile?.id}
                   mode={mode}
                   draftSection={draftSection}
+                  remove={remove}
+                  insert={insert}
                   setValue={setValue}
                   getValues={getValues}
                   reset={reset}
+                  onEdit={handleEditBlog}
                   onOpenEditor={handleOpenEditor}
-                  itemKey={f.fieldId}
-                  onEditingChange={handleCardEditingChange}
                 />
               </SortableItem>
             ))}
@@ -247,20 +302,55 @@ export default function BlogsForm({
             if (isArticleMode) {
               handleAddArticle();
             } else {
-              append({
-                type: mode,
-                title: "",
-                description: "",
-                blogLink: "",
-                content: null,
-                isPublished: false,
-                isEnabled: true,
-                slug: null,
-              });
+              setBlogDialog({ mode: "add" });
             }
           }}
         />
       </form>
+
+      {!isArticleMode && (
+        <BlogDialog
+          open={blogDialog !== null}
+          mode={blogDialog?.mode ?? "add"}
+          initialBlog={blogDialog?.mode === "edit" ? blogDialog.blog : null}
+          onClose={() => setBlogDialog(null)}
+          onSubmit={(blog) => {
+            if (blogDialog?.mode === "edit") {
+              const { index } = blogDialog;
+              const current = getValues(`blogs.${index}`);
+              const unchanged =
+                (current?.title || "") === blog.title &&
+                (current?.description || "") === blog.description &&
+                (current?.blogLink || "") === blog.blogLink;
+              if (unchanged) return;
+
+              startAction("edit", "Updating blog");
+              setValue(`blogs.${index}.title`, blog.title, {
+                shouldDirty: true,
+              });
+              setValue(`blogs.${index}.description`, blog.description, {
+                shouldDirty: true,
+              });
+              setValue(`blogs.${index}.blogLink`, blog.blogLink, {
+                shouldDirty: true,
+              });
+              return;
+            }
+
+            startAction("add", "Adding blog");
+            append({
+              type: mode,
+              title: blog.title,
+              description: blog.description,
+              blogLink: blog.blogLink,
+              content: null,
+              isPublished: false,
+              isEnabled: true,
+              slug: null,
+            });
+          }}
+        />
+      )}
     </>
   );
 }
