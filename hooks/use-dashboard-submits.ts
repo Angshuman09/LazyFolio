@@ -341,12 +341,15 @@ export function useDashboardSubmits({
     options: SectionSubmitOptions = {},
   ) => {
     const silent = Boolean(options.silent);
+    const action = options.action;
     setIsSaving(true);
 
     if (!profile?.id) {
-      if (!silent) notify.save.error("Profile still loading. Try again.");
+      const message = "Profile still loading. Try again.";
+      if (!silent) notify.save.error(message);
+      else notifyActionError(action, message);
       setIsSaving(false);
-      throw new Error("Profile still loading. Try again.");
+      throw new Error(message);
     }
 
     const toastId = silent ? undefined : notify.save.loading("Saving projects");
@@ -372,6 +375,7 @@ export function useDashboardSubmits({
       const validation = validateProject(project);
       if (!validation.ok) {
         if (!silent) notify.save.error(validation.error, { id: toastId });
+        else notifyActionError(action, validation.error);
         setIsSaving(false);
         throw new Error(validation.error);
       }
@@ -389,17 +393,25 @@ export function useDashboardSubmits({
         const addedCount = formattedProjects.filter(
           (project) => !project.id,
         ).length;
-        if (addedCount > 0) {
-          notify.save.success(
-            addedCount > 1
-              ? `${addedCount} projects added.`
-              : "Project added.",
-          );
+        const message = getActionSuccessMessage(action, addedCount, {
+          addOne: "Project added.",
+          addMany: (count) => `${count} projects added.`,
+          edit: "Project updated.",
+          reorder: "Order updated.",
+        });
+        if (message) {
+          notify.save.success(message, { id: action?.toastId });
         }
       }
     } catch (error) {
+      const message = getErrorMessage(
+        error,
+        "Couldn't save projects. Try again.",
+      );
       if (!silent) {
-        notify.save.error(getErrorMessage(error, "Couldn't save projects. Try again."), { id: toastId });
+        notify.save.error(message, { id: toastId });
+      } else {
+        notifyActionError(action, message);
       }
       throw error;
     } finally {
